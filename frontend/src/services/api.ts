@@ -42,11 +42,17 @@ export function resolveDocumentProofUrl(
   existingUrl?: string
 ): string | undefined {
   const buildLocalProofUrl = (targetCid: string) => {
-    const base = `${API_BASE.replace(/\/$/, "")}/files/proof/${encodeURIComponent(targetCid)}`;
+    const base = `/proof/${encodeURIComponent(targetCid)}`;
     return credentialId ? `${base}?credentialId=${encodeURIComponent(credentialId)}` : base;
   };
 
   if (existingUrl) {
+    if (existingUrl.startsWith("/api/files/proof/")) {
+      return existingUrl.replace("/api/files/proof/", "/proof/");
+    }
+    if (existingUrl.startsWith("/proof/")) {
+      return existingUrl;
+    }
     if (existingUrl.startsWith("/api/")) {
       if (API_BASE !== "/api") {
         return `${API_BASE.replace(/\/$/, "")}${existingUrl.slice(4)}`;

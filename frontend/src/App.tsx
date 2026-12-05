@@ -22,6 +22,7 @@ import { ActivityAuditPage } from "./pages/ActivityAuditPage";
 import { AdminPage } from "./pages/AdminPage";
 import { OfflinePage } from "./pages/OfflinePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { DocumentProofPage } from "./pages/DocumentProofPage";
 
 export const App: React.FC = () => {
   return (
@@ -46,6 +47,7 @@ export const App: React.FC = () => {
             <Route path="/wallet" element={<MyWalletPage />} />
             <Route path="/verify" element={<VerifyCredentialPage />} />
             <Route path="/verify/:credentialId" element={<VerificationResultPage />} />
+            <Route path="/proof/:cid" element={<DocumentProofPage />} />
             <Route path="/revoke" element={<RevokeCredentialPage />} />
             <Route path="/revoke/:credentialId" element={<RevokeCredentialPage />} />
             <Route path="/explorer" element={<LedgerExplorerPage />} />
