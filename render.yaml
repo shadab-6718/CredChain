@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: credchain-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_URL
+        value: https://cred-chain-navy.vercel.app
+      - key: SUPABASE_URL
+        value: https://glfnjnhjkyxtrbqtvcyb.supabase.co
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: PINATA_API_KEY
+        sync: false
+      - key: PINATA_SECRET_API_KEY
+        sync: false
+      - key: PINATA_JWT
+        sync: false
+      - key: PINATA_GATEWAY_URL
+        value: https://gateway.pinata.cloud/ipfs/
+      - key: POLYGON_AMOY_RPC_URL
+        value: https://polygon-amoy-bor-rpc.publicnode.com
+      - key: DEPLOYER_PRIVATE_KEY
+        sync: false
+      - key: CREDCHAIN_CONTRACT_ADDRESS
+        value: 0x0434a91eECd6a05be3383d5AA3F63f9C7edA2A1A
