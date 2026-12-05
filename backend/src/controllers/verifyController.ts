@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { BlockchainService } from "../services/blockchainService";
 import { HashService } from "../services/hashService";
 import { SupabaseService } from "../services/supabaseService";
+import { PinataService } from "../services/pinataService";
 
 export class VerifyController {
   /**
@@ -349,10 +350,10 @@ export class VerifyController {
             ? BlockchainService.getExplorerTxUrl(dbCredential.blockchain_tx_hash)
             : undefined,
           hasDocumentAccess: true,
-          pinataCid: dbCredential?.pinata_cid,
-          pinata_cid: dbCredential?.pinata_cid,
-          documentUrl: dbCredential?.pinata_cid
-            ? `https://gateway.pinata.cloud/ipfs/${dbCredential.pinata_cid}`
+          pinataCid: dbCredential?.pinata_cid || onChainProof.ipfsCid,
+          pinata_cid: dbCredential?.pinata_cid || onChainProof.ipfsCid,
+          documentUrl: (dbCredential?.pinata_cid || onChainProof.ipfsCid)
+            ? PinataService.getDocumentUrl(dbCredential?.pinata_cid || onChainProof.ipfsCid, dbCredential?.credential_id || credentialId)
             : undefined,
           metadata: dbCredential?.metadata || {},
         },

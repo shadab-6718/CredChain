@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { BlockchainService } from "../services/blockchainService";
 import { SupabaseService } from "../services/supabaseService";
+import { PinataService } from "../services/pinataService";
 import crypto from "crypto";
 
 export class CredentialController {
@@ -257,7 +258,12 @@ export class CredentialController {
         recipient_name: credential.recipient_name || credential.holder_name || credential.metadata?.recipientName || "Rahul Kumar",
         issuer: credential.issuer_name,
         pinata_cid: hasFullDocumentAccess ? credential.pinata_cid : undefined,
-        document_url: hasFullDocumentAccess ? `https://gateway.pinata.cloud/ipfs/${credential.pinata_cid}` : undefined,
+        document_url: hasFullDocumentAccess
+          ? PinataService.getDocumentUrl(credential.pinata_cid, credential.credential_id)
+          : undefined,
+        documentUrl: hasFullDocumentAccess
+          ? PinataService.getDocumentUrl(credential.pinata_cid, credential.credential_id)
+          : undefined,
         hasDocumentAccess: hasFullDocumentAccess,
         milestoneTrail,
         isMilestoneTrailValid: onChainTrail.isTrailValid,

@@ -11,6 +11,63 @@ import {
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
+const KNOWN_DEMO_CIDS = new Set([
+  "QmDemo",
+  "QmSem1to4GradesheetEncryptedCIDBTech2024",
+  "QmCapstoneDefenseApprovalEncryptedCID2026",
+  "QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco",
+  "QmCadastralSurveyPlot402DemarcationCID",
+  "QmZ4tDuvesekSs4qM5ZBKpXiZGun7S2CYtEZRB3DYXkjGx",
+  "QmForgedUnverifiedCertificateNoPreReqsCID",
+  "QmDistributedSystemsArchitectCredentialCID2026",
+  "QmLandDeedCadastralParcelProofCID2026",
+  "QmBTechDegreeFinalCertificateCID2026",
+  "QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG",
+]);
+
+function isSimulatedCid(cid?: string): boolean {
+  if (!cid) return true;
+  const trimmed = cid.trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith("bafybeicredchain")) return true;
+  if (KNOWN_DEMO_CIDS.has(trimmed)) return true;
+  const isCidV0 = /^Qm[1-9A-HJ-NP-Za-km-z]{44}$/.test(trimmed);
+  const isCidV1 = /^baf[a-z2-7]{50,}$/i.test(trimmed);
+  return !isCidV0 && !isCidV1;
+}
+
+export function resolveDocumentProofUrl(
+  cid?: string,
+  credentialId?: string,
+  existingUrl?: string
+): string | undefined {
+  const buildLocalProofUrl = (targetCid: string) => {
+    const base = `${API_BASE.replace(/\/$/, "")}/files/proof/${encodeURIComponent(targetCid)}`;
+    return credentialId ? `${base}?credentialId=${encodeURIComponent(credentialId)}` : base;
+  };
+
+  if (existingUrl) {
+    if (existingUrl.startsWith("/api/")) {
+      if (API_BASE !== "/api") {
+        return `${API_BASE.replace(/\/$/, "")}${existingUrl.slice(4)}`;
+      }
+      return existingUrl;
+    }
+    const pinataMatch = existingUrl.match(/\/ipfs\/([^/?#]+)/);
+    if (pinataMatch && isSimulatedCid(pinataMatch[1])) {
+      return buildLocalProofUrl(pinataMatch[1]);
+    }
+    return existingUrl;
+  }
+
+  if (!cid) return undefined;
+  if (isSimulatedCid(cid)) {
+    return buildLocalProofUrl(cid);
+  }
+  const gateway = import.meta.env.VITE_PINATA_GATEWAY_URL || "https://gateway.pinata.cloud/ipfs/";
+  return `${gateway}${cid}`;
+}
+
 export const api = axios.create({
   baseURL: API_BASE,
   headers: {
@@ -360,7 +417,7 @@ export const apiService = {
     const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     const hashHex = "0x" + hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-    const mockCid = "Qm" + hashHex.slice(2, 46);
+    const mockCid = "bafybeicredchain" + hashHex.slice(2, 34);
 
     return {
       documentName: file.name,
@@ -368,7 +425,7 @@ export const apiService = {
       documentMimetype: file.type || "application/pdf",
       documentHash: hashHex,
       pinataCid: mockCid,
-      gatewayUrl: `https://gateway.pinata.cloud/ipfs/${mockCid}`,
+      gatewayUrl: resolveDocumentProofUrl(mockCid) || "",
       isSimulated: true,
     };
   },
@@ -911,7 +968,7 @@ export const apiService = {
       message: `Direct verification successful. Credential proof anchored on Polygon Amoy for ${cred.recipient_name || cred.holder_name || "Holder"}.`,
       credential: {
         ...cred,
-        documentUrl: cred.pinata_cid ? `https://gateway.pinata.cloud/ipfs/${cred.pinata_cid}` : undefined,
+        documentUrl: resolveDocumentProofUrl(cred.pinata_cid, cred.credential_id),
         explorerUrl: cred.blockchain_tx_hash ? `https://amoy.polygonscan.com/tx/${cred.blockchain_tx_hash}` : undefined,
       },
       blockchainTx: {

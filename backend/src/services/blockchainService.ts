@@ -37,6 +37,7 @@ export interface VerificationResult {
   credentialType: string;
   blockchainNetwork: string;
   contractAddress: string;
+  ipfsCid?: string;
   isSimulated?: boolean;
 }
 
@@ -223,9 +224,16 @@ export class BlockchainService {
       ? documentHash
       : `0x${documentHash}`;
 
-    const validHolder = ethers.isAddress(holderAddress)
-      ? holderAddress
-      : "0x9965507D1a55bcC2695C58ba16FB37d819B0A4df";
+    let validHolder = "0x9965507D1a55bcC2695C58ba16Fb37d819b0A4dF";
+    try {
+      if (holderAddress && /^0x[0-9a-fA-F]{40}$/.test(holderAddress.trim())) {
+        validHolder = ethers.getAddress(holderAddress.trim().toLowerCase());
+      } else {
+        validHolder = ethers.getAddress(validHolder.toLowerCase());
+      }
+    } catch {
+      validHolder = ethers.getAddress("0x9965507d1a55bcc2695c58ba16fb37d819b0a4df");
+    }
 
     if (this.contract && this.signer) {
       try {
@@ -304,6 +312,15 @@ export class BlockchainService {
     if (this.contract && this.provider) {
       try {
         const result = await this.contract.verifyCredential(credentialId, formattedHash);
+        let onChainIpfsCid: string | undefined;
+        if (Boolean(result[1])) {
+          try {
+            const proof = await this.contract.getCredentialProof(credentialId);
+            onChainIpfsCid = proof?.ipfsCid || proof?.[11] || undefined;
+          } catch {
+            // ignore if older contract version
+          }
+        }
         return {
           isValid: Boolean(result[0]),
           exists: Boolean(result[1]),
@@ -315,6 +332,7 @@ export class BlockchainService {
           credentialType: result[7],
           blockchainNetwork: "Polygon Amoy",
           contractAddress: ENV.CREDCHAIN_CONTRACT_ADDRESS || "0xCredChainRegistry",
+          ipfsCid: onChainIpfsCid,
           isSimulated: false,
         };
       } catch (err: any) {

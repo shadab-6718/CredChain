@@ -65,3 +65,5 @@ pnpm-debug.log*
 *.log
 backend/scratch/
 scratch/
+backend/.local-ipfs/
+.local-ipfs/

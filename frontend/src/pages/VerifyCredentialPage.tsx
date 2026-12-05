@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Html5Qrcode } from "html5-qrcode";
-import { apiService } from "../services/api";
+import { apiService, resolveDocumentProofUrl } from "../services/api";
 import { VerificationResponse } from "../types";
 import { Timeline } from "../components/Timeline";
 import { UserAuthBadge } from "../components/UserAuthBadge";
@@ -711,7 +711,11 @@ export const VerifyCredentialPage: React.FC = () => {
                       <div className="flex gap-2">
                         {(result.credential.documentUrl || result.credential.pinata_cid || result.credential.pinataCid) && (
                           <a
-                            href={result.credential.documentUrl || `https://gateway.pinata.cloud/ipfs/${result.credential.pinata_cid || result.credential.pinataCid}`}
+                            href={resolveDocumentProofUrl(
+                              result.credential.pinata_cid || result.credential.pinataCid,
+                              result.credential.credential_id || result.credential.credentialId,
+                              result.credential.documentUrl
+                            )}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-2.5 py-1 text-[11px] bg-primary/10 hover:bg-primary/20 text-primary dark:text-teal-300 font-bold rounded flex items-center gap-1"

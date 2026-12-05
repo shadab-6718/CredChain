@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useWeb3 } from "../context/Web3Context";
-import { apiService } from "../services/api";
+import { apiService, resolveDocumentProofUrl } from "../services/api";
 import { VerificationResponse } from "../types";
 
 export const VerificationResultPage: React.FC = () => {
@@ -944,7 +944,11 @@ export const VerificationResultPage: React.FC = () => {
                   <div className="flex flex-wrap gap-2">
                     {(liveResult?.credential?.documentUrl || liveResult?.credential?.pinata_cid || liveResult?.credential?.pinataCid) && (
                       <a
-                        href={liveResult?.credential?.documentUrl || `https://gateway.pinata.cloud/ipfs/${liveResult?.credential?.pinata_cid || liveResult?.credential?.pinataCid}`}
+                        href={resolveDocumentProofUrl(
+                          liveResult?.credential?.pinata_cid || liveResult?.credential?.pinataCid,
+                          liveResult?.credential?.credential_id || liveResult?.credential?.credentialId,
+                          liveResult?.credential?.documentUrl
+                        )}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-3 py-1.5 text-xs bg-primary/10 hover:bg-primary/20 text-primary dark:text-teal-300 font-bold rounded flex items-center gap-1.5 transition-colors"

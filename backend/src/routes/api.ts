@@ -36,11 +36,13 @@ router.get("/users/holders", authMiddleware, AuthController.listHolders);
 // 2. File Upload & SHA-256 Hashing (Protected)
 router.post("/files/upload", authMiddleware, upload.single("file"), FileController.uploadFile);
 router.post("/files/hash", upload.single("file"), FileController.calculateHashOnly);
+router.get("/files/proof/:cid", FileController.getDocumentProof);
 
 // 3. Credentials & Progressive Milestone Trails
 router.post("/credentials", authMiddleware, CredentialController.issueCredential);
 router.get("/credentials", authMiddleware, CredentialController.listCredentials);
 router.get("/credentials/:credentialId", CredentialController.getCredential);
+router.get("/credentials/:credentialId/proof", FileController.getDocumentProof);
 router.get("/credentials/:credentialId/trail", CredentialController.getMilestoneTrail);
 router.get("/credentials/:credentialId/history", CredentialController.getHistory);
 router.post("/credentials/:credentialId/revoke", authMiddleware, CredentialController.revokeCredential);
