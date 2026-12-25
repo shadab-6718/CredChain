@@ -108,16 +108,19 @@ ALTER TABLE public.credential_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.access_grants ENABLE ROW LEVEL SECURITY;
 
 -- PROFILES POLICIES
+DROP POLICY IF EXISTS "Public profiles are viewable by all authenticated users" ON public.profiles;
 CREATE POLICY "Public profiles are viewable by all authenticated users"
     ON public.profiles FOR SELECT
     TO authenticated
     USING (true);
 
+DROP POLICY IF EXISTS "Users can insert their own profile" ON public.profiles;
 CREATE POLICY "Users can insert their own profile"
     ON public.profiles FOR INSERT
     TO authenticated
     WITH CHECK (auth.uid() = id);
 
+DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
 CREATE POLICY "Users can update their own profile"
     ON public.profiles FOR UPDATE
     TO authenticated
@@ -125,18 +128,21 @@ CREATE POLICY "Users can update their own profile"
 
 -- CREDENTIALS POLICIES
 -- 1. Issuers can see credentials they issued
+DROP POLICY IF EXISTS "Issuers can view their issued credentials" ON public.credentials;
 CREATE POLICY "Issuers can view their issued credentials"
     ON public.credentials FOR SELECT
     TO authenticated
     USING (auth.uid() = issuer_id);
 
 -- 2. Holders can see credentials assigned to them
+DROP POLICY IF EXISTS "Holders can view their credentials" ON public.credentials;
 CREATE POLICY "Holders can view their credentials"
     ON public.credentials FOR SELECT
     TO authenticated
     USING (auth.uid() = holder_id);
 
 -- 3. Verifiers with an ACTIVE access grant can view credential details
+DROP POLICY IF EXISTS "Authorized verifiers can view credentials" ON public.credentials;
 CREATE POLICY "Authorized verifiers can view credentials"
     ON public.credentials FOR SELECT
     TO authenticated
@@ -150,12 +156,14 @@ CREATE POLICY "Authorized verifiers can view credentials"
     );
 
 -- 4. Public verification: anyone (including anon) can query non-sensitive proof metadata by credential_id
+DROP POLICY IF EXISTS "Anyone can query credential proof verification" ON public.credentials;
 CREATE POLICY "Anyone can query credential proof verification"
     ON public.credentials FOR SELECT
     TO anon, authenticated
     USING (true);
 
 -- 5. Only issuers can insert new credentials
+DROP POLICY IF EXISTS "Issuers can insert credentials" ON public.credentials;
 CREATE POLICY "Issuers can insert credentials"
     ON public.credentials FOR INSERT
     TO authenticated
@@ -168,6 +176,7 @@ CREATE POLICY "Issuers can insert credentials"
     );
 
 -- 6. Only issuers can update status to REVOKED
+DROP POLICY IF EXISTS "Issuers can revoke their credentials" ON public.credentials;
 CREATE POLICY "Issuers can revoke their credentials"
     ON public.credentials FOR UPDATE
     TO authenticated
@@ -175,23 +184,27 @@ CREATE POLICY "Issuers can revoke their credentials"
     WITH CHECK (auth.uid() = issuer_id);
 
 -- ACCESS GRANTS POLICIES
+DROP POLICY IF EXISTS "Holders can manage access grants" ON public.access_grants;
 CREATE POLICY "Holders can manage access grants"
     ON public.access_grants FOR ALL
     TO authenticated
     USING (auth.uid() = holder_id)
     WITH CHECK (auth.uid() = holder_id);
 
+DROP POLICY IF EXISTS "Verifiers can view their grants" ON public.access_grants;
 CREATE POLICY "Verifiers can view their grants"
     ON public.access_grants FOR SELECT
     TO authenticated
     USING (auth.uid() = verifier_id);
 
 -- CREDENTIAL HISTORY POLICIES
+DROP POLICY IF EXISTS "Stakeholders can view credential history" ON public.credential_history;
 CREATE POLICY "Stakeholders can view credential history"
     ON public.credential_history FOR SELECT
     TO anon, authenticated
     USING (true);
 
+DROP POLICY IF EXISTS "Authenticated users can log credential history" ON public.credential_history;
 CREATE POLICY "Authenticated users can log credential history"
     ON public.credential_history FOR INSERT
     TO authenticated

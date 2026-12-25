@@ -37,17 +37,20 @@ CREATE INDEX IF NOT EXISTS idx_access_requests_status ON public.access_requests(
 
 ALTER TABLE public.access_requests ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Holders can view and manage inbound access requests" ON public.access_requests;
 CREATE POLICY "Holders can view and manage inbound access requests"
     ON public.access_requests FOR ALL
     TO authenticated
     USING (auth.uid() = holder_id)
     WITH CHECK (auth.uid() = holder_id);
 
+DROP POLICY IF EXISTS "Verifiers can view their submitted requests" ON public.access_requests;
 CREATE POLICY "Verifiers can view their submitted requests"
     ON public.access_requests FOR SELECT
     TO authenticated
     USING (true);
 
+DROP POLICY IF EXISTS "Verifiers can insert access requests" ON public.access_requests;
 CREATE POLICY "Verifiers can insert access requests"
     ON public.access_requests FOR INSERT
     TO anon, authenticated
