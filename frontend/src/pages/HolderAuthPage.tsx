@@ -67,33 +67,18 @@ export const HolderAuthPage: React.FC = () => {
     setIsDark(!isDark);
   };
 
-  const fillMock = (mockEmail: string, mockPass: string, label: string) => {
-    if (currentMode !== "login") setCurrentMode("login");
-    setEmail(mockEmail);
-    setPassword(mockPass);
-    setSessionBanner({
-      visible: true,
-      loading: false,
-      success: true,
-      msg: `Loaded Mock: ${label}`,
-      sub: `Ready for verification sign-in simulation (${mockEmail})`,
-    });
-  };
-
-  const simulateRoleCollision = () => {
-    setSessionBanner({
-      visible: true,
-      loading: false,
-      success: false,
-      isCollision: true,
-      msg: "Role Collision Alert: profiles.role = 'verifier'",
-      sub: "This identity is provisioned for verification inspections, not holder asset custody.",
-    });
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) return;
+    if (!email.trim() || !password.trim()) {
+      setSessionBanner({
+        visible: true,
+        loading: false,
+        success: false,
+        msg: "Missing credentials",
+        sub: "Please enter both your email address and password.",
+      });
+      return;
+    }
 
     if (currentMode === "signup" && password !== confirmPassword) {
       setSessionBanner({
@@ -117,36 +102,42 @@ export const HolderAuthPage: React.FC = () => {
     localStorage.setItem("credchain_selected_role", "holder");
     try {
       if (currentMode === "signup") {
-        await signUp(email, password, {
+        await signUp(email.trim(), password, {
           role: "holder",
-          full_name: email.split("@")[0],
+          full_name: email.trim().split("@")[0],
+        });
+        setCurrentMode("login");
+        setPassword("");
+        setConfirmPassword("");
+        setSessionBanner({
+          visible: true,
+          loading: false,
+          success: true,
+          msg: "Account created!",
+          sub: "Please log in with your email and password.",
         });
       } else {
-        await signIn(email, password, "holder");
+        await signIn(email.trim(), password, "holder");
+        setSessionBanner({
+          visible: true,
+          loading: false,
+          success: true,
+          msg: "Identity Verified & Permitted",
+          sub: "Redirecting to /wallet...",
+        });
+        setTimeout(() => {
+          navigate("/wallet");
+        }, 700);
       }
-      setSessionBanner({
-        visible: true,
-        loading: false,
-        success: true,
-        msg: "Identity Verified & Permitted",
-        sub: "Redirecting to /wallet...",
-      });
-      setTimeout(() => {
-        navigate("/wallet");
-      }, 1000);
     } catch (err: any) {
       console.error("Auth error:", err);
-      // Seamless simulation fallback
       setSessionBanner({
         visible: true,
         loading: false,
-        success: true,
-        msg: "Identity Verified & Permitted",
-        sub: "Redirecting to /holder/dashboard...",
+        success: false,
+        msg: "Authentication Failed",
+        sub: err?.message || "Account not found. Please sign up first and then log in.",
       });
-      setTimeout(() => {
-        navigate("/wallet");
-      }, 1000);
     }
   };
 
@@ -580,59 +571,6 @@ export const HolderAuthPage: React.FC = () => {
             </div>
           </section>
         </div>
-
-        {/* Mock Demonstration Fixtures Section */}
-        <section aria-label="Mock Demonstration Fixtures" className="mt-8 border border-border-subtle dark:border-[#28373b] bg-surface-container-lowest dark:bg-[#151d1f] p-5 transition-colors">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-border-subtle dark:border-[#28373b]">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary dark:text-[#00E5FF] text-sm">bug_report</span>
-              <h3 className="font-label-md text-xs uppercase tracking-wider font-bold text-on-surface dark:text-gray-200">
-                Mock Demonstration Fixtures
-              </h3>
-            </div>
-            <span className="text-[11px] font-code-sm text-on-surface-variant dark:text-gray-400">
-              Preload fixture identities into the holder vault flow
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <button
-              className="flex flex-col text-left p-3 border border-border-subtle dark:border-[#28373b] bg-surface-container-low dark:bg-[#1b2528] hover:border-primary dark:hover:border-[#00E5FF] transition-all group cursor-pointer"
-              onClick={() => fillMock("sarah.chen@alumni.mit.edu", "DegreeVaultPass2025!", "Student Graduate DID")}
-              type="button"
-            >
-              <div className="flex items-center justify-between font-label-md font-semibold text-primary dark:text-[#00E5FF]">
-                <span>Sarah Chen (Student)</span>
-                <span className="material-symbols-outlined text-xs group-hover:translate-x-0.5 transition-transform">input</span>
-              </div>
-              <span className="text-[11px] text-on-surface-variant dark:text-gray-400 mt-1">sarah.chen@alumni.mit.edu</span>
-              <span className="text-[10px] font-code-sm text-outline dark:text-gray-500 mt-1">Credentials: BSc CS + Transcript DID</span>
-            </button>
-            <button
-              className="flex flex-col text-left p-3 border border-border-subtle dark:border-[#28373b] bg-surface-container-low dark:bg-[#1b2528] hover:border-primary dark:hover:border-[#00E5FF] transition-all group cursor-pointer"
-              onClick={() => fillMock("marcus.vance@landtitles.gov", "DeedVault2025#Safe", "Landowner DID")}
-              type="button"
-            >
-              <div className="flex items-center justify-between font-label-md font-semibold text-primary dark:text-[#00E5FF]">
-                <span>Marcus Vance (Landowner)</span>
-                <span className="material-symbols-outlined text-xs group-hover:translate-x-0.5 transition-transform">input</span>
-              </div>
-              <span className="text-[11px] text-on-surface-variant dark:text-gray-400 mt-1">marcus.vance@landtitles.gov</span>
-              <span className="text-[10px] font-code-sm text-outline dark:text-gray-500 mt-1">Credentials: Parcel #8942 Deed Title</span>
-            </button>
-            <button
-              className="flex flex-col text-left p-3 border border-border-subtle dark:border-[#28373b] bg-surface-container-low dark:bg-[#1b2528] hover:border-error dark:hover:border-rose-400 transition-all group cursor-pointer"
-              onClick={simulateRoleCollision}
-              type="button"
-            >
-              <div className="flex items-center justify-between font-label-md font-semibold text-error dark:text-rose-400">
-                <span>Test Role Collision</span>
-                <span className="material-symbols-outlined text-xs group-hover:translate-x-0.5 transition-transform">warning</span>
-              </div>
-              <span className="text-[11px] text-on-surface-variant dark:text-gray-400 mt-1">auditor@accreditation.org</span>
-              <span className="text-[10px] font-code-sm text-outline dark:text-gray-500 mt-1">Trigger Verifier/Issuer mis-route notice</span>
-            </button>
-          </div>
-        </section>
       </main>
 
       {/* Shared Component: Footer */}

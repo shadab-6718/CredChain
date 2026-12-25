@@ -26,4 +26,12 @@ export const ENV = {
   DEPLOYER_PRIVATE_KEY: process.env.DEPLOYER_PRIVATE_KEY || "",
   CREDCHAIN_CONTRACT_ADDRESS: process.env.CREDCHAIN_CONTRACT_ADDRESS || "",
   CHAIN_ID: 80002,
+
+  // Email Automation (SMTP / Nodemailer)
+  SMTP_HOST: process.env.SMTP_HOST || "smtp.gmail.com",
+  SMTP_PORT: Number(process.env.SMTP_PORT || 587),
+  SMTP_SECURE: process.env.SMTP_SECURE === "true",
+  SMTP_USER: process.env.SMTP_USER || "",
+  SMTP_PASS: process.env.SMTP_PASS || "",
+  SMTP_FROM: process.env.SMTP_FROM || process.env.SMTP_USER || "CredChain <noreply@credchain.io>",
 };

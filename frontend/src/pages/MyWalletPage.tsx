@@ -175,12 +175,14 @@ export const MyWalletPage: React.FC = () => {
               >
                 Governance
               </Link>
-              <Link
-                className="text-on-surface-variant dark:text-slate-400 hover:bg-surface-container-low dark:hover:bg-slate-800 hover:text-primary dark:hover:text-primary-fixed-dim transition-colors px-base py-1"
-                to="/admin"
-              >
-                Admin Portal
-              </Link>
+              {(user?.role === "admin" || user?.email?.toLowerCase() === "shadabhussain@kitss.edu.in") && (
+                <Link
+                  className="text-on-surface-variant dark:text-slate-400 hover:bg-surface-container-low dark:hover:bg-slate-800 hover:text-primary dark:hover:text-primary-fixed-dim transition-colors px-base py-1"
+                  to="/admin"
+                >
+                  Admin Portal
+                </Link>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-base">

@@ -334,11 +334,48 @@ export const apiService = {
       id: existing.id || `user_${role}`,
       role,
       organization: organization || existing.organization || "",
-      full_name: fullName || existing.full_name || role.toUpperCase(),
-      email: existing.email || `${role}@credchain.local`,
+      full_name: fullName || existing.full_name || (existing.email ? existing.email.split("@")[0] : "User"),
+      email: existing.email || "",
     };
     localStorage.setItem("credchain_user", JSON.stringify(updated));
     return { success: true, profile: updated };
+  },
+
+  listInstitutions: async (): Promise<{ institutions: any[] }> => {
+    const res = await api.get("/admin/institutions");
+    return res.data;
+  },
+
+  registerInstitution: async (data: {
+    id?: string;
+    name: string;
+    email?: string;
+    category?: string;
+    governingBody?: string;
+    status?: "PENDING" | "ACCREDITED" | "SUSPENDED";
+  }): Promise<{ success: boolean; institution: any }> => {
+    const res = await api.post("/auth/register-institution", data);
+    return res.data;
+  },
+
+  onboardInstitution: async (data: {
+    id?: string;
+    name: string;
+    email?: string;
+    category?: string;
+    governingBody?: string;
+    status?: "PENDING" | "ACCREDITED" | "SUSPENDED";
+  }): Promise<{ success: boolean; institution: any }> => {
+    const res = await api.post("/admin/institutions", data);
+    return res.data;
+  },
+
+  updateInstitutionStatus: async (
+    id: string,
+    status: "PENDING" | "ACCREDITED" | "SUSPENDED"
+  ): Promise<{ success: boolean; institution: any }> => {
+    const res = await api.patch(`/admin/institutions/${encodeURIComponent(id)}/status`, { status });
+    return res.data;
   },
 
   saveGoogleUser: async (data: {

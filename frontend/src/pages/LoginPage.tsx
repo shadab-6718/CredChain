@@ -48,28 +48,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({ defaultRole = "issuer" }) 
 
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
-    switchDemoRole(role);
     setErrorMsg("");
     setSuccessMsg("");
   };
 
-  // Preset example credentials per role
+  // Role routing & notes
   const exampleCredentials: Record<UserRole, { email: string; org: string; note: string; path: string }> = {
     issuer: {
-      email: "registrar@abc-university.edu",
-      org: "ABC Institute of Technology",
+      email: "",
+      org: "",
       note: "Authorized University Issuer — Anchor & revoke student degree credentials on Polygon Amoy ledger",
       path: "/issuer",
     },
     holder: {
-      email: "rahul.kumar.demo@gmail.com",
-      org: "Rahul Kumar (Alumnus & Land Owner)",
+      email: "",
+      org: "",
       note: "Holder Wallet — Inspect verified academic degrees, land records, and manage verifier permissions",
       path: "/wallet",
     },
     verifier: {
-      email: "verifications@xyz-bank.com",
-      org: "XYZ Global Bank (Audit Division)",
+      email: "",
+      org: "",
       note: "Enterprise Verifier — Real-time cryptographic proof verification and public ledger inspection",
       path: "/verify",
     },
@@ -81,33 +80,33 @@ export const LoginPage: React.FC<LoginPageProps> = ({ defaultRole = "issuer" }) 
     },
   };
 
-  const handleFillExample = () => {
-    const ex = exampleCredentials[selectedRole];
-    setEmail(ex.email);
-    setPassword(selectedRole === "admin" ? "849204" : "DemoSecurePass2026!");
-    setSuccessMsg(`Populated example credentials for ${selectedRole.toUpperCase()}`);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
-    setIsSubmitting(true);
 
-    localStorage.setItem("credchain_selected_role", selectedRole);
-    if (exampleCredentials[selectedRole].org) {
-      localStorage.setItem("credchain_selected_org", exampleCredentials[selectedRole].org);
+    const emailToUse = email.trim();
+    if (!emailToUse || !password.trim()) {
+      setErrorMsg("Please enter your email address and password.");
+      return;
     }
 
+    setIsSubmitting(true);
+    localStorage.setItem("credchain_selected_role", selectedRole);
+
     try {
-      const emailToUse = email.trim() || exampleCredentials[selectedRole].email;
-      await signInWithEmail(emailToUse, password || undefined, selectedRole, exampleCredentials[selectedRole].org);
-      setSuccessMsg(`Signed in as ${selectedRole.toUpperCase()}! Redirecting...`);
+      await signInWithEmail(emailToUse, password, selectedRole);
+      const isAdminLogin = emailToUse.toLowerCase() === "shadabhussain@kitss.edu.in";
+      setSuccessMsg(
+        isAdminLogin
+          ? "Signed in as ADMIN! Redirecting..."
+          : `Signed in as ${selectedRole.toUpperCase()}! Redirecting...`
+      );
       setTimeout(() => {
-        navigate(exampleCredentials[selectedRole].path);
+        navigate(isAdminLogin ? "/admin" : exampleCredentials[selectedRole].path);
       }, 500);
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to sign in. Please try again.");
+      setErrorMsg(err.message || "Account not found. Please sign up first and then log in.");
     } finally {
       setIsSubmitting(false);
     }
@@ -457,16 +456,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ defaultRole = "issuer" }) 
                   Remember this session
                 </span>
               </label>
-              <a
+              <Link
                 className="font-body-sm text-body-sm text-primary dark:text-primary-fixed hover:underline font-medium"
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleFillExample();
-                }}
+                to="/auth/forgot-password"
               >
                 Forgot password?
-              </a>
+              </Link>
             </div>
 
             {/* Primary Action Button */}

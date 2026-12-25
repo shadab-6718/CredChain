@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { UserAuthBadge } from "../components/UserAuthBadge";
+import { apiService } from "../services/api";
 
 interface AdminPageProps {
   initialTab?: "issuers" | "incidents" | "telemetry";
@@ -9,7 +10,7 @@ interface AdminPageProps {
 }
 
 export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
-  const { user, signInWithEmail, switchDemoRole } = useAuth();
+  const { user, signInWithEmail, signOut } = useAuth();
   const location = useLocation();
 
   const isGovernance = mode === "governance" || location.pathname === "/governance";
@@ -31,14 +32,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
     const email = adminEmailInput.trim().toLowerCase();
     const password = adminPasswordInput.trim();
 
-    if (email !== "shadabhussain@kitss.edu.in" || password !== "849204") {
+    if (email !== "shadabhussain@kitss.edu.in" || password !== "Shadab@212") {
       setAuthError("Access Denied: Invalid credentials. This portal is strictly restricted to authorized platform administrators only.");
       setIsAuthenticating(false);
       return;
     }
 
     try {
-      await signInWithEmail("shadabhussain@kitss.edu.in", "849204", "admin", "Central Accreditation & Governance Board (KITS)");
+      await signInWithEmail("shadabhussain@kitss.edu.in", "Shadab@212", "admin", "Central Accreditation & Governance Board (KITS)");
       setToastMessage("Administrative clearance verified. Welcome, Shadab Hussain.");
       setTimeout(() => setToastMessage(""), 5000);
     } catch (err: any) {
@@ -48,10 +49,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
     }
   };
 
-  const handleLockAdminSession = () => {
-    switchDemoRole("holder");
+  const handleLockAdminSession = async () => {
+    await signOut();
     setAdminPasswordInput("");
-    setToastMessage("Admin session locked. Switched to public holder role.");
+    setToastMessage("Admin session locked and signed out.");
     setTimeout(() => setToastMessage(""), 4000);
   };
 
@@ -135,17 +136,29 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
   const [showOnboardModal, setShowOnboardModal] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
+  useEffect(() => {
+    if (!isAuthorizedAdmin) return;
+    apiService
+      .listInstitutions()
+      .then((res) => {
+        if (res.institutions && res.institutions.length > 0) {
+          setIssuersList(res.institutions);
+        }
+      })
+      .catch(() => {});
+  }, [isAuthorizedAdmin]);
+
   // New Institution Form state
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgDid, setNewOrgDid] = useState("");
   const [newOrgCategory, setNewOrgCategory] = useState("Higher Education / University");
   const [newOrgGoverningBody, setNewOrgGoverningBody] = useState("AICTE / UGC");
 
-  const handleOnboardSubmit = (e: React.FormEvent) => {
+  const handleOnboardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newOrgName.trim() || !newOrgDid.trim()) return;
 
-    const newEntry = {
+    const fallbackEntry = {
       id: newOrgDid.trim().startsWith("did:") ? newOrgDid.trim() : `did:cred:${newOrgDid.trim().toLowerCase().replace(/\s+/g, "-")}`,
       name: newOrgName.trim(),
       category: newOrgCategory,
@@ -155,22 +168,44 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
       governingBody: newOrgGoverningBody.trim() || "National Accreditation Council",
     };
 
-    setIssuersList([newEntry, ...issuersList]);
+    try {
+      const res = await apiService.onboardInstitution({
+        id: fallbackEntry.id,
+        name: fallbackEntry.name,
+        category: fallbackEntry.category,
+        governingBody: fallbackEntry.governingBody,
+        status: "ACCREDITED",
+      });
+      const created = res.institution || fallbackEntry;
+      setIssuersList((prev) => [created, ...prev.filter((i) => i.id !== created.id)]);
+      setToastMessage(`Successfully onboarded & whitelisted ${created.name} on Polygon Amoy.`);
+    } catch {
+      setIssuersList([fallbackEntry, ...issuersList]);
+      setToastMessage(`Successfully onboarded & whitelisted ${fallbackEntry.name} on Polygon Amoy.`);
+    }
+
     setShowOnboardModal(false);
     setNewOrgName("");
     setNewOrgDid("");
-    setToastMessage(`Successfully onboarded & whitelisted ${newEntry.name} on Polygon Amoy.`);
     setTimeout(() => setToastMessage(""), 5000);
   };
 
-  const toggleAccreditation = (id: string) => {
-    setIssuersList(prev =>
-      prev.map(item =>
-        item.id === id
-          ? { ...item, status: item.status === "ACCREDITED" ? "SUSPENDED" : "ACCREDITED" }
-          : item
-      )
+  const toggleAccreditation = async (id: string) => {
+    const target = issuersList.find((item) => item.id === id);
+    if (!target) return;
+    const nextStatus = target.status === "ACCREDITED" ? "SUSPENDED" : "ACCREDITED";
+    try {
+      await apiService.updateInstitutionStatus(id, nextStatus);
+    } catch {}
+    setIssuersList((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status: nextStatus } : item))
     );
+    setToastMessage(
+      nextStatus === "ACCREDITED"
+        ? `Approved & accredited ${target.name} to onboard on CredChain.`
+        : `Suspended ${target.name}.`
+    );
+    setTimeout(() => setToastMessage(""), 4000);
   };
 
   const filteredIssuers = issuersList.filter(
@@ -246,16 +281,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
               >
                 Governance Portal
               </Link>
-              <Link
-                className={
-                  isAdmin
-                    ? "text-primary dark:text-teal-400 border-b-2 border-primary dark:border-teal-400 font-semibold pb-1 py-1"
-                    : "text-on-surface-variant dark:text-slate-300 hover:text-primary dark:hover:text-teal-400 transition-colors py-1"
-                }
-                to="/admin"
-              >
-                Admin Portal
-              </Link>
+              {isAuthorizedAdmin && (
+                <Link
+                  className={
+                    isAdmin
+                      ? "text-primary dark:text-teal-400 border-b-2 border-primary dark:border-teal-400 font-semibold pb-1 py-1"
+                      : "text-on-surface-variant dark:text-slate-300 hover:text-primary dark:hover:text-teal-400 transition-colors py-1"
+                  }
+                  to="/admin"
+                >
+                  Admin Portal
+                </Link>
+              )}
               <Link className="text-on-surface-variant dark:text-slate-300 hover:text-primary dark:hover:text-teal-400 transition-colors py-1" to="/audit">
                 Audit
               </Link>
@@ -326,7 +363,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Security Passcode / Random Numbers PIN
+                  Administrator Password
                 </label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-3 top-2.5 text-gray-400 text-lg">key</span>
@@ -335,7 +372,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
                     required
                     value={adminPasswordInput}
                     onChange={(e) => setAdminPasswordInput(e.target.value)}
-                    placeholder="Enter 6-digit numeric passcode"
+                    placeholder="Enter administrator password"
                     className="w-full pl-10 pr-10 py-2.5 text-sm font-mono tracking-wider bg-surface-container-lowest dark:bg-[#18262b] border border-border-subtle dark:border-slate-700 rounded-lg text-on-surface dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                   <button
@@ -684,11 +721,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => toggleAccreditation(iss.id)}
-                          className="text-[11px] text-gray-500 hover:text-red-500 underline font-medium cursor-pointer"
-                          title="Toggle accreditation state"
+                          className={`text-[11px] underline font-medium cursor-pointer ${
+                            iss.status === "ACCREDITED"
+                              ? "text-gray-500 hover:text-red-500"
+                              : "text-emerald-600 hover:text-emerald-700 font-semibold"
+                          }`}
+                          title="Approve or suspend institution"
                           type="button"
                         >
-                          {iss.status === "ACCREDITED" ? "Suspend" : "Reinstate"}
+                          {iss.status === "ACCREDITED" ? "Suspend" : iss.status === "PENDING" ? "Approve" : "Reinstate"}
                         </button>
                       </td>
                     </tr>

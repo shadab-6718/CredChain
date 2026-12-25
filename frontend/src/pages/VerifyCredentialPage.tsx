@@ -5,8 +5,10 @@ import { apiService, resolveDocumentProofUrl } from "../services/api";
 import { VerificationResponse } from "../types";
 import { Timeline } from "../components/Timeline";
 import { UserAuthBadge } from "../components/UserAuthBadge";
+import { useAuth } from "../context/AuthContext";
 
 export const VerifyCredentialPage: React.FC = () => {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const initialId = searchParams.get("id") || "";
 
@@ -217,9 +219,11 @@ export const VerifyCredentialPage: React.FC = () => {
               <Link className="text-on-surface-variant dark:text-slate-300 hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-[#192b30] transition-colors px-2 py-1" to="/governance">
                 Governance
               </Link>
-              <Link className="text-on-surface-variant dark:text-slate-300 hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-[#192b30] transition-colors px-2 py-1" to="/admin">
-                Admin Portal
-              </Link>
+              {(user?.role === "admin" || user?.email?.toLowerCase() === "shadabhussain@kitss.edu.in") && (
+                <Link className="text-on-surface-variant dark:text-slate-300 hover:text-primary dark:hover:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-[#192b30] transition-colors px-2 py-1" to="/admin">
+                  Admin Portal
+                </Link>
+              )}
             </nav>
           </div>
           <div className="flex items-center gap-3">

@@ -42,6 +42,56 @@ export class SupabaseService {
         },
       ],
     ]),
+    institutions: new Map<string, any>([
+      [
+        "did:cred:iitdelhi",
+        {
+          id: "did:cred:iitdelhi",
+          name: "Indian Institute of Technology Delhi",
+          category: "Higher Education / University",
+          registeredAt: "2024-01-15",
+          credentialsIssued: 1420,
+          status: "ACCREDITED",
+          governingBody: "Ministry of Education / UGC",
+        },
+      ],
+      [
+        "did:cred:abc-institute",
+        {
+          id: "did:cred:abc-institute",
+          name: "ABC Institute of Technology",
+          category: "Higher Education / University",
+          registeredAt: "2024-03-20",
+          credentialsIssued: 840,
+          status: "ACCREDITED",
+          governingBody: "AICTE / State Board",
+        },
+      ],
+      [
+        "did:cred:landrecords-dl",
+        {
+          id: "did:cred:landrecords-dl",
+          name: "Directorate of Land Records & Surveys",
+          category: "Municipal & Property Registry",
+          registeredAt: "2024-06-10",
+          credentialsIssued: 512,
+          status: "ACCREDITED",
+          governingBody: "Dept of Revenue",
+        },
+      ],
+      [
+        "did:cred:globaltech",
+        {
+          id: "did:cred:globaltech",
+          name: "Global Tech Institute",
+          category: "Professional Certification",
+          registeredAt: "2024-08-01",
+          credentialsIssued: 2150,
+          status: "ACCREDITED",
+          governingBody: "ISO 27001 Body",
+        },
+      ],
+    ]),
     credentials: new Map<string, any>([
       // 1. Student Rahul Kumar: Milestone 1 (Semesters 1-4)
       [
@@ -925,6 +975,9 @@ export class SupabaseService {
 
           if (!profileErr && savedProfile) {
             this.memoryStore.profiles.set(userId, savedProfile);
+            if (role === "issuer" && organization) {
+              await this.registerInstitution({ name: organization, email, status: "PENDING" });
+            }
             return savedProfile;
           } else if (profileErr) {
             console.warn("Profile upsert notice:", profileErr.message);
@@ -945,6 +998,225 @@ export class SupabaseService {
       wallet_address: walletAddress || null,
     };
     this.memoryStore.profiles.set(fallbackId, fallbackProfile);
+
+    if (role === "issuer" && organization) {
+      await this.registerInstitution({
+        name: organization,
+        email,
+        status: "PENDING",
+      });
+    }
+
     return fallbackProfile;
+  }
+
+  private static mapDbInstitution(row: any) {
+    return {
+      id: row.id,
+      name: row.name,
+      email: row.email || undefined,
+      category: row.category || "Higher Education / University",
+      registeredAt: row.registered_at || (row.created_at ? String(row.created_at).split("T")[0] : new Date().toISOString().split("T")[0]),
+      credentialsIssued: row.credentials_issued ?? 0,
+      status: row.status || "PENDING",
+      governingBody: row.governing_body || "National Accreditation Council",
+    };
+  }
+
+  public static async listInstitutions() {
+    const adminClient = this.getAdminClient();
+    if (adminClient) {
+      try {
+        const { data: dbInstitutions, error: instErr } = await adminClient
+          .from("institutions")
+          .select("*");
+
+        if (!instErr && dbInstitutions) {
+          for (const row of dbInstitutions) {
+            const mapped = this.mapDbInstitution(row);
+            this.memoryStore.institutions.set(mapped.id, mapped);
+          }
+        }
+
+        const { data: issuerProfiles } = await adminClient
+          .from("profiles")
+          .select("*")
+          .eq("role", "issuer");
+
+        if (issuerProfiles) {
+          for (const p of issuerProfiles) {
+            const orgName = (p.organization || p.full_name || p.email || "").trim();
+            if (!orgName) continue;
+            const didId = `did:cred:${orgName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`;
+            if (!this.memoryStore.institutions.has(didId)) {
+              const pendingEntry = {
+                id: didId,
+                name: orgName,
+                email: p.email,
+                category: "Higher Education / University",
+                registeredAt: (p.created_at || new Date().toISOString()).split("T")[0],
+                credentialsIssued: 0,
+                status: "PENDING",
+                governingBody: "Pending Admin Verification",
+              };
+              this.memoryStore.institutions.set(didId, pendingEntry);
+              try {
+                await adminClient.from("institutions").upsert(
+                  {
+                    id: pendingEntry.id,
+                    name: pendingEntry.name,
+                    email: pendingEntry.email || null,
+                    category: pendingEntry.category,
+                    governing_body: pendingEntry.governingBody,
+                    status: pendingEntry.status,
+                    credentials_issued: 0,
+                    registered_at: pendingEntry.registeredAt,
+                  },
+                  { onConflict: "id" }
+                );
+              } catch {}
+            }
+          }
+        }
+      } catch {}
+    }
+
+    return Array.from(this.memoryStore.institutions.values());
+  }
+
+  public static async registerInstitution(data: {
+    id?: string;
+    name: string;
+    email?: string;
+    category?: string;
+    governingBody?: string;
+    status?: "PENDING" | "ACCREDITED" | "SUSPENDED";
+  }) {
+    const rawSlug = data.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const didId = data.id?.trim()
+      ? (data.id.trim().startsWith("did:") ? data.id.trim() : `did:cred:${data.id.trim().toLowerCase().replace(/\s+/g, "-")}`)
+      : `did:cred:${rawSlug || Date.now()}`;
+
+    const existing = this.memoryStore.institutions.get(didId);
+    if (existing) {
+      return existing;
+    }
+
+    const entry = {
+      id: didId,
+      name: data.name.trim(),
+      email: data.email,
+      category: data.category || "Higher Education / University",
+      registeredAt: new Date().toISOString().split("T")[0],
+      credentialsIssued: 0,
+      status: data.status || "PENDING",
+      governingBody: data.governingBody?.trim() || "National Accreditation Council",
+    };
+
+    const adminClient = this.getAdminClient();
+    if (adminClient) {
+      try {
+        const { data: savedRow, error } = await adminClient
+          .from("institutions")
+          .upsert(
+            {
+              id: entry.id,
+              name: entry.name,
+              email: entry.email || null,
+              category: entry.category,
+              governing_body: entry.governingBody,
+              status: entry.status,
+              credentials_issued: entry.credentialsIssued,
+              registered_at: entry.registeredAt,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "id" }
+          )
+          .select()
+          .single();
+
+        if (!error && savedRow) {
+          const mapped = this.mapDbInstitution(savedRow);
+          this.memoryStore.institutions.set(mapped.id, mapped);
+          return mapped;
+        }
+      } catch {}
+    }
+
+    this.memoryStore.institutions.set(didId, entry);
+    return entry;
+  }
+
+  public static async updateInstitutionStatus(
+    id: string,
+    status: "PENDING" | "ACCREDITED" | "SUSPENDED"
+  ) {
+    const adminClient = this.getAdminClient();
+    if (adminClient) {
+      try {
+        const { data: updatedRow, error } = await adminClient
+          .from("institutions")
+          .update({ status, updated_at: new Date().toISOString() })
+          .eq("id", id)
+          .select()
+          .single();
+
+        if (!error && updatedRow) {
+          const mapped = this.mapDbInstitution(updatedRow);
+          this.memoryStore.institutions.set(mapped.id, mapped);
+          return mapped;
+        }
+      } catch {}
+    }
+
+    const existing = this.memoryStore.institutions.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, status };
+    this.memoryStore.institutions.set(id, updated);
+    return updated;
+  }
+
+  public static async getInstitutionForUser(user: {
+    id?: string;
+    email?: string;
+    organization?: string;
+    full_name?: string;
+  }) {
+    const institutions = await this.listInstitutions();
+    const emailLower = user.email?.trim().toLowerCase();
+    const orgLower = user.organization?.trim().toLowerCase();
+    const nameLower = user.full_name?.trim().toLowerCase();
+
+    if (emailLower) {
+      const byEmail = institutions.find(
+        (inst) => inst.email && inst.email.trim().toLowerCase() === emailLower
+      );
+      if (byEmail) return byEmail;
+    }
+
+    const toSlug = (val: string) =>
+      val.replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+    if (orgLower) {
+      const orgSlug = toSlug(orgLower);
+      const byOrg = institutions.find(
+        (inst) =>
+          inst.name?.trim().toLowerCase() === orgLower ||
+          inst.id === `did:cred:${orgSlug}`
+      );
+      if (byOrg) return byOrg;
+    }
+
+    if (nameLower) {
+      const nameSlug = toSlug(nameLower);
+      const byName = institutions.find(
+        (inst) =>
+          inst.name?.trim().toLowerCase() === nameLower ||
+          inst.id === `did:cred:${nameSlug}`
+      );
+      if (byName) return byName;
+    }
+
+    return null;
   }
 }

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { BlockchainService } from "../services/blockchainService";
 import { SupabaseService } from "../services/supabaseService";
 import { PinataService } from "../services/pinataService";
+import { EmailService } from "../services/emailService";
 import crypto from "crypto";
 
 export class CredentialController {
@@ -22,6 +23,17 @@ export class CredentialController {
           message: "Only an authorized Issuing Authority or Platform Admin can issue credentials.",
         });
         return;
+      }
+
+      if (user.role === "issuer") {
+        const institution = await SupabaseService.getInstitutionForUser(user);
+        if (!institution || institution.status !== "ACCREDITED") {
+          res.status(403).json({
+            error: "Forbidden",
+            message: "Your institution is not accredited yet. Please wait for admin approval.",
+          });
+          return;
+        }
       }
 
       const {
@@ -86,13 +98,9 @@ export class CredentialController {
         req.body.holderName ||
         metadata?.holderName ||
         metadata?.recipientName ||
-        "Rahul Kumar"
+        (holderEmail ? holderEmail.split("@")[0] : "Credential Holder")
       ).trim();
-      const resolvedHolderEmail = (
-        holderEmail ||
-        resolvedHolder?.email ||
-        (targetHolderId === "22222222-2222-2222-2222-222222222222" ? "rahul.kumar.demo@gmail.com" : undefined)
-      );
+      const resolvedHolderEmail = holderEmail || resolvedHolder?.email || undefined;
 
       // Determine event type & linked parent (PRD Section 3A & 10)
       const resolvedParentId = (userParentId || parentCredentialId || metadata?.linkedPreviousEventId || metadata?.parentCredentialId || "").trim();
@@ -172,9 +180,22 @@ export class CredentialController {
           : `Credential proof permanently anchored on Polygon Amoy. Routed to holder for formal acceptance.`,
       });
 
+      // 4. Send automated email notification to holder (if holderEmail is provided)
+      let emailNotification: any = null;
+      if (resolvedHolderEmail && resolvedHolderEmail.includes("@")) {
+        emailNotification = await EmailService.sendCredentialIssuedEmail({
+          toEmail: resolvedHolderEmail,
+          holderName: resolvedHolderName,
+          issuerName: credentialRecord.issuer_name,
+          credentialTitle: credentialRecord.title,
+          credentialId,
+        });
+      }
+
       res.status(201).json({
         success: true,
         credential: savedRecord,
+        emailNotification,
         blockchainTx: {
           txHash: onChainResult.txHash,
           network: "Polygon Amoy",

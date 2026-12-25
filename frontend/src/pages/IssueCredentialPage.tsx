@@ -13,10 +13,10 @@ export const IssueCredentialPage: React.FC = () => {
   const [credentialType, setCredentialType] = useState("Degree Certificate");
   const [organizationName, setOrganizationName] = useState(user?.organization || "ABC Institute of Technology");
   const [holdersList, setHoldersList] = useState<any[]>([]);
-  const [selectedHolderId, setSelectedHolderId] = useState<string>("22222222-2222-2222-2222-222222222222");
-  const [holderName, setHolderName] = useState("Rahul Kumar");
-  const [holderEmail, setHolderEmail] = useState("rahul.kumar.demo@gmail.com");
-  const [holderWallet, setHolderWallet] = useState("0x9965507D1a55bcC2695C58ba16FB37d819B0A4df");
+  const [selectedHolderId, setSelectedHolderId] = useState<string>("custom");
+  const [holderName, setHolderName] = useState("");
+  const [holderEmail, setHolderEmail] = useState("");
+  const [holderWallet, setHolderWallet] = useState("");
   const [issuerKey, setIssuerKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [eventType, setEventType] = useState<"FINAL_CERTIFICATE" | "MILESTONE">("FINAL_CERTIFICATE");
@@ -35,11 +35,6 @@ export const IssueCredentialPage: React.FC = () => {
     apiService.getHolders().then((res) => {
       if (res.holders && res.holders.length > 0) {
         setHoldersList(res.holders);
-        const demoOrFirst = res.holders.find((h: any) => h.id === "22222222-2222-2222-2222-222222222222") || res.holders[0];
-        setSelectedHolderId(demoOrFirst.id);
-        setHolderName(demoOrFirst.full_name || "Rahul Kumar");
-        setHolderEmail(demoOrFirst.email || "rahul.kumar.demo@gmail.com");
-        setHolderWallet(demoOrFirst.wallet_address || "0x9965507D1a55bcC2695C58ba16FB37d819B0A4df");
       }
     }).catch(() => {});
   }, []);

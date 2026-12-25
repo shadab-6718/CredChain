@@ -29,35 +29,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
       !currentSupabaseUrl.includes("example.com")
   );
 
-  const getRolePreset = (currentRole: UserRole) => {
-    switch (currentRole) {
-      case "issuer":
-        return {
-          email: "registrar.google@abc-university.edu",
-          fullName: "Dr. Rajesh Sharma (Registrar)",
-          organization: initialOrganization || "ABC Institute of Technology",
-        };
-      case "verifier":
-        return {
-          email: "verifications.google@xyz-bank.com",
-          fullName: "Sarah Jenkins (Senior Verifier)",
-          organization: initialOrganization || "XYZ Global Bank",
-        };
-      case "holder":
-      default:
-        return {
-          email: "rahul.kumar.google@gmail.com",
-          fullName: "Rahul Kumar",
-          organization: initialOrganization || "Credential Holder",
-        };
-    }
-  };
-
-  const preset = getRolePreset(role);
-  const [googleEmail, setGoogleEmail] = useState(preset.email);
-  const [fullName, setFullName] = useState(preset.fullName);
-  const [organization, setOrganization] = useState(preset.organization);
-  const [showCustomInputs, setShowCustomInputs] = useState(false);
+  const [organization, setOrganization] = useState(initialOrganization);
   const [showConfigDrawer, setShowConfigDrawer] = useState(!isLiveSupabase);
   const [customSupabaseUrl, setCustomSupabaseUrl] = useState(
     currentSupabaseUrl.includes("your-project") ? "" : currentSupabaseUrl
@@ -68,10 +40,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
 
   // Sync defaults when role or modal opens
   useEffect(() => {
-    const currentPreset = getRolePreset(role);
-    setGoogleEmail(currentPreset.email);
-    setFullName(currentPreset.fullName);
-    setOrganization(initialOrganization || currentPreset.organization);
+    setOrganization(initialOrganization);
     setError("");
     setIsRedirecting(false);
   }, [role, initialOrganization, isOpen]);
@@ -84,39 +53,6 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
       : role === "verifier"
       ? "Enterprise Verifier (Employer / Bank / Govt)"
       : "Credential Holder (Student / Property Owner)";
-
-  // Execute 1-Click / Demo Google Authentication
-  const executeInstantAuth = (emailToUse: string, nameToUse: string, orgToUse: string) => {
-    const cleanEmail = emailToUse.trim();
-    const cleanName = nameToUse.trim();
-    const cleanOrg = orgToUse.trim();
-
-    if (!cleanEmail || !cleanEmail.includes("@")) {
-      setError("Please provide a valid Google account email address.");
-      return;
-    }
-
-    if (!cleanName) {
-      setError("Please provide your account display name.");
-      return;
-    }
-
-    if (role === "issuer" && !cleanOrg) {
-      setError("Please enter your College, Company, or Organization name.");
-      return;
-    }
-
-    localStorage.setItem("credchain_selected_role", role);
-    if (cleanOrg) {
-      localStorage.setItem("credchain_selected_org", cleanOrg);
-    }
-
-    onSuccess({
-      email: cleanEmail,
-      fullName: cleanName,
-      organization: cleanOrg,
-    });
-  };
 
   // Launch Live Google OAuth via Supabase
   const handleLiveOAuth = async (forceRedirect: boolean = false) => {
@@ -338,116 +274,6 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
                   </button>
                 </div>
               </form>
-            )}
-          </div>
-
-          {/* Divider */}
-          <div className="relative text-center my-2">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
-            </div>
-            <div className="relative flex justify-center text-[10px]">
-              <span className="bg-white dark:bg-[#1a2224] px-3 text-gray-500 uppercase font-bold tracking-wider">
-                OR Instant Demo Authentication
-              </span>
-            </div>
-          </div>
-
-          {/* ============================================================ */}
-          {/* OPTION 2: 1-CLICK INSTANT DEMO LOGIN */}
-          {/* ============================================================ */}
-          <div className="border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/20 rounded-xl p-4 transition-all">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-sm">flash_on</span>
-                Option 2: 1-Click Instant Login (Demo Mode)
-              </span>
-              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-100 dark:bg-emerald-900/40 px-2 py-0.5 rounded-full">
-                Zero Configuration
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 bg-white dark:bg-[#12191b] p-3 rounded-lg border border-gray-200/80 dark:border-gray-700/80 mb-3">
-              <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-sm shrink-0">
-                {fullName.charAt(0) || "G"}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-semibold text-gray-900 dark:text-white truncate">
-                  {fullName}
-                </div>
-                <div className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                  {googleEmail}
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => executeInstantAuth(googleEmail, fullName, organization)}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-md hover:shadow cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-base">login</span>
-              <span>1-Click Continue as {fullName.split(" ")[0]}</span>
-            </button>
-
-            {/* Toggle Custom Account Details */}
-            <div className="mt-2 text-center">
-              <button
-                type="button"
-                onClick={() => setShowCustomInputs(!showCustomInputs)}
-                className="text-[11px] text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-              >
-                {showCustomInputs ? "Hide Custom Details" : "Customize Google Email or Display Name"}
-              </button>
-            </div>
-
-            {/* Custom Account Inputs */}
-            {showCustomInputs && (
-              <div className="mt-3 pt-3 border-t border-emerald-200/50 dark:border-emerald-900/40 space-y-2.5 animate-fadeIn">
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Google Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={googleEmail}
-                    onChange={(e) => setGoogleEmail(e.target.value)}
-                    placeholder="yourname@gmail.com"
-                    className="w-full text-xs px-3 py-1.5 bg-white dark:bg-[#12191b] border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Full Name (Google Account Display Name)
-                  </label>
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Your Name"
-                    className="w-full text-xs px-3 py-1.5 bg-white dark:bg-[#12191b] border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Organization / Entity {role === "issuer" && <span className="text-red-500">*</span>}
-                  </label>
-                  <input
-                    type="text"
-                    value={organization}
-                    onChange={(e) => setOrganization(e.target.value)}
-                    placeholder="e.g. ABC Institute of Technology"
-                    className="w-full text-xs px-3 py-1.5 bg-white dark:bg-[#12191b] border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => executeInstantAuth(googleEmail, fullName, organization)}
-                  className="w-full py-1.5 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-                >
-                  Apply &amp; Sign in as {googleEmail || "Google User"}
-                </button>
-              </div>
             )}
           </div>
         </div>

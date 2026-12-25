@@ -1,0 +1,102 @@
+import nodemailer from "nodemailer";
+import { ENV } from "../config/env";
+
+export interface CredentialEmailPayload {
+  toEmail: string;
+  holderName: string;
+  issuerName: string;
+  credentialTitle: string;
+  credentialId: string;
+}
+
+export class EmailService {
+  private static createTransporter() {
+    if (!ENV.SMTP_USER || !ENV.SMTP_PASS) {
+      return null;
+    }
+
+    return nodemailer.createTransport({
+      host: ENV.SMTP_HOST,
+      port: ENV.SMTP_PORT,
+      secure: ENV.SMTP_SECURE,
+      auth: {
+        user: ENV.SMTP_USER,
+        pass: ENV.SMTP_PASS,
+      },
+    });
+  }
+
+  /**
+   * Sends a brief automated notification email to the holder when a credential is issued,
+   * with a direct link to the Holder login page to accept the credential.
+   */
+  public static async sendCredentialIssuedEmail(
+    payload: CredentialEmailPayload
+  ): Promise<{ sent: boolean; messageId?: string; reason?: string; holderLoginUrl: string }> {
+    const baseUrl = (ENV.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "");
+    const holderLoginUrl = `${baseUrl}/auth/holder`;
+
+    const subject = `Credential Issued by ${payload.issuerName} — CredChain`;
+    const text = [
+      `Hello ${payload.holderName},`,
+      ``,
+      `${payload.issuerName} has issued "${payload.credentialTitle}" (ID: ${payload.credentialId}) to you on CredChain.`,
+      ``,
+      `Please log in to your Holder account and accept the credential:`,
+      holderLoginUrl,
+      ``,
+      `Regards,`,
+      `CredChain`,
+    ].join("\n");
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #1a2224; line-height: 1.5; max-width: 560px;">
+        <p>Hello ${payload.holderName},</p>
+        <p><strong>${payload.issuerName}</strong> has issued <strong>${payload.credentialTitle}</strong> (ID: <code>${payload.credentialId}</code>) to you on CredChain.</p>
+        <p>Please log in to your Holder account to accept the credential:</p>
+        <p style="margin: 20px 0;">
+          <a href="${holderLoginUrl}" style="background-color: #006a6a; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            Log in to Holder Account
+          </a>
+        </p>
+        <p style="font-size: 12px; color: #555;">Direct link: <a href="${holderLoginUrl}">${holderLoginUrl}</a></p>
+        <p>Regards,<br/>CredChain</p>
+      </div>
+    `;
+
+    const transporter = this.createTransporter();
+    if (!transporter) {
+      console.warn(
+        `[EmailService] SMTP_USER/SMTP_PASS not configured. Skipped sending email to ${payload.toEmail}. Holder login link: ${holderLoginUrl}`
+      );
+      return {
+        sent: false,
+        reason: "SMTP_USER and SMTP_PASS are not configured in backend/.env",
+        holderLoginUrl,
+      };
+    }
+
+    try {
+      const info = await transporter.sendMail({
+        from: ENV.SMTP_FROM,
+        to: payload.toEmail,
+        subject,
+        text,
+        html,
+      });
+      console.log(`[EmailService] Credential notification sent to ${payload.toEmail} (messageId: ${info.messageId})`);
+      return {
+        sent: true,
+        messageId: info.messageId,
+        holderLoginUrl,
+      };
+    } catch (err: any) {
+      console.error(`[EmailService] Failed to send email to ${payload.toEmail}:`, err?.message || err);
+      return {
+        sent: false,
+        reason: err?.message || "Failed to send email",
+        holderLoginUrl,
+      };
+    }
+  }
+}

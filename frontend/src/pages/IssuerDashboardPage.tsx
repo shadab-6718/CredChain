@@ -125,12 +125,14 @@ export const IssuerDashboardPage: React.FC = () => {
               >
                 Governance
               </Link>
-              <Link
-                className="font-body-lg text-body-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-slate-800 hover:text-primary dark:hover:text-primary-fixed-dim transition-colors px-4 py-2 h-full flex items-center"
-                to="/admin"
-              >
-                Admin Portal
-              </Link>
+              {(user?.role === "admin" || user?.email?.toLowerCase() === "shadabhussain@kitss.edu.in") && (
+                <Link
+                  className="font-body-lg text-body-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-slate-800 hover:text-primary dark:hover:text-primary-fixed-dim transition-colors px-4 py-2 h-full flex items-center"
+                  to="/admin"
+                >
+                  Admin Portal
+                </Link>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-3">

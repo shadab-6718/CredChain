@@ -181,9 +181,11 @@ export const HomePage: React.FC = () => {
             <Link className="text-on-surface-variant dark:text-gray-300 hover:text-primary dark:hover:text-primary-fixed-dim transition-colors px-1.5 py-1" to="/governance">
               Governance Portal
             </Link>
-            <Link className="text-on-surface-variant dark:text-gray-300 hover:text-primary dark:hover:text-primary-fixed-dim transition-colors px-1.5 py-1" to="/admin">
-              Admin Portal
-            </Link>
+            {(user?.role === "admin" || user?.email?.toLowerCase() === "shadabhussain@kitss.edu.in") && (
+              <Link className="text-on-surface-variant dark:text-gray-300 hover:text-primary dark:hover:text-primary-fixed-dim transition-colors px-1.5 py-1" to="/admin">
+                Admin Portal
+              </Link>
+            )}
             <a className="text-on-surface-variant dark:text-gray-300 hover:text-primary dark:hover:text-primary-fixed-dim transition-colors px-1.5 py-1" href="#faq-section">
               FAQs
             </a>
@@ -262,9 +264,11 @@ export const HomePage: React.FC = () => {
             <Link className="block py-2 text-body-lg text-on-surface-variant dark:text-gray-300 hover:text-primary" to="/governance" onClick={() => setShowMobileMenu(false)}>
               Governance Portal
             </Link>
-            <Link className="block py-2 text-body-lg text-on-surface-variant dark:text-gray-300 hover:text-primary" to="/admin" onClick={() => setShowMobileMenu(false)}>
-              Admin Portal
-            </Link>
+            {(user?.role === "admin" || user?.email?.toLowerCase() === "shadabhussain@kitss.edu.in") && (
+              <Link className="block py-2 text-body-lg text-on-surface-variant dark:text-gray-300 hover:text-primary" to="/admin" onClick={() => setShowMobileMenu(false)}>
+                Admin Portal
+              </Link>
+            )}
             <a className="block py-2 text-body-lg text-on-surface-variant dark:text-gray-300 hover:text-primary" href="#faq-section" onClick={() => setShowMobileMenu(false)}>
               FAQs
             </a>

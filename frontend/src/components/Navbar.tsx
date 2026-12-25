@@ -14,38 +14,6 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="border-b border-border-subtle bg-surface sticky top-0 z-50">
-      {/* Top Demo Judge Quick Switcher Banner */}
-      <div className="bg-primary text-on-primary text-xs py-1.5 px-4 flex flex-wrap items-center justify-between gap-2 border-b border-primary-container">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold uppercase tracking-wider text-[11px] bg-white/20 px-2 py-0.5">
-            SIH 2026 LIVE DEMO
-          </span>
-          <span className="hidden sm:inline text-white/80">
-            Network: <strong>Polygon Amoy (Chain ID 80002)</strong> | Document Proof: <strong>IPFS + SHA-256</strong>
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-white/70 text-[11px]">Role Switcher:</span>
-          {(["issuer", "holder", "verifier"] as UserRole[]).map((r) => (
-            <button
-              key={r}
-              onClick={() => switchDemoRole(r)}
-              className={`px-2 py-0.5 text-[11px] font-semibold uppercase transition-all ${
-                role === r
-                  ? "bg-white text-primary font-bold shadow-sm"
-                  : "bg-black/20 text-white/90 hover:bg-black/40"
-              }`}
-            >
-              {r === "issuer"
-                ? "🏛️ Issuer"
-                : r === "holder"
-                ? "👤 Holder"
-                : "🔍 Verifier"}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* Main Navigation Bar */}
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Brand / Logo */}
@@ -126,16 +94,18 @@ export const Navbar: React.FC = () => {
           >
             Governance Portal
           </Link>
-          <Link
-            to="/admin"
-            className={`px-3 py-2 border-b-2 transition-colors ${
-              isActive("/admin")
-                ? "border-primary text-primary font-semibold"
-                : "border-transparent text-on-surface-variant hover:text-on-surface"
-            }`}
-          >
-            Admin Portal
-          </Link>
+          {(user?.role === "admin" || user?.email?.toLowerCase() === "shadabhussain@kitss.edu.in") && (
+            <Link
+              to="/admin"
+              className={`px-3 py-2 border-b-2 transition-colors ${
+                isActive("/admin")
+                  ? "border-primary text-primary font-semibold"
+                  : "border-transparent text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              Admin Portal
+            </Link>
+          )}
 
           <Link
             to="/verify"

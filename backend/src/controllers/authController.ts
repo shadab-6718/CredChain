@@ -84,5 +84,67 @@ export class AuthController {
       res.status(500).json({ error: "Failed to update role", message: error.message });
     }
   }
+
+  public static async listInstitutions(req: Request, res: Response): Promise<void> {
+    try {
+      const institutions = await SupabaseService.listInstitutions();
+      res.json({ institutions });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to list institutions", message: error.message });
+    }
+  }
+
+  public static async registerInstitution(req: Request, res: Response): Promise<void> {
+    try {
+      const { id, name, email, category, governingBody, status } = req.body;
+      if (!name || !name.trim()) {
+        res.status(400).json({ error: "Institution name is required" });
+        return;
+      }
+      const isAdmin =
+        req.user?.role === "admin" ||
+        req.user?.email?.toLowerCase() === "shadabhussain@kitss.edu.in";
+
+      const institution = await SupabaseService.registerInstitution({
+        id,
+        name,
+        email: email || req.user?.email,
+        category,
+        governingBody,
+        status: isAdmin && status ? status : "PENDING",
+      });
+      res.status(201).json({ success: true, institution });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to register institution", message: error.message });
+    }
+  }
+
+  public static async updateInstitutionStatus(req: Request, res: Response): Promise<void> {
+    try {
+      const isAdmin =
+        req.user?.role === "admin" ||
+        req.user?.email?.toLowerCase() === "shadabhussain@kitss.edu.in";
+      if (!isAdmin) {
+        res.status(403).json({ error: "Forbidden: Admin access required" });
+        return;
+      }
+
+      const { id } = req.params;
+      const { status } = req.body;
+      if (!["PENDING", "ACCREDITED", "SUSPENDED"].includes(status)) {
+        res.status(400).json({ error: "Invalid status. Must be PENDING, ACCREDITED, or SUSPENDED." });
+        return;
+      }
+
+      const updated = await SupabaseService.updateInstitutionStatus(decodeURIComponent(id), status);
+      if (!updated) {
+        res.status(404).json({ error: "Institution not found" });
+        return;
+      }
+      res.json({ success: true, institution: updated });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to update institution status", message: error.message });
+    }
+  }
 }
 

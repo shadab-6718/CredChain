@@ -76,22 +76,24 @@ export const VerifierAuthPage: React.FC = () => {
     if (orgName) localStorage.setItem("credchain_selected_org", orgName);
     try {
       if (isSignupMode) {
-        await signUp(workEmail, password, {
+        await signUp(workEmail.trim(), password, {
           role: "verifier",
           organization: orgName || "Independent Verification Agency",
-          full_name: orgName || workEmail.split("@")[0],
+          full_name: orgName || workEmail.trim().split("@")[0],
         });
+        setIsSignupMode(false);
+        setPassword("");
+        setConfirmPassword("");
+        alert("Account created! Please log in with your email and password.");
       } else {
-        await signIn(workEmail, password, "verifier");
+        await signIn(workEmail.trim(), password, "verifier", orgName || undefined);
+        setTimeout(() => {
+          navigate("/verify");
+        }, 600);
       }
-      setTimeout(() => {
-        navigate("/verify");
-      }, 1000);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Auth error:", err);
-      setTimeout(() => {
-        navigate("/verify");
-      }, 1000);
+      alert(err?.message || "Account not found. Please sign up first and then log in.");
     } finally {
       setIsLoading(false);
     }

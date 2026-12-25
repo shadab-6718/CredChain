@@ -33,6 +33,12 @@ router.post("/auth/google-sync", AuthController.saveGoogleUser);
 router.get("/users/verifiers", authMiddleware, AuthController.listVerifiers);
 router.get("/users/holders", authMiddleware, AuthController.listHolders);
 
+// 1b. Admin & Institution Onboarding / Approval
+router.get("/admin/institutions", authMiddleware, AuthController.listInstitutions);
+router.post("/admin/institutions", authMiddleware, AuthController.registerInstitution);
+router.patch("/admin/institutions/:id/status", authMiddleware, AuthController.updateInstitutionStatus);
+router.post("/auth/register-institution", AuthController.registerInstitution);
+
 // 2. File Upload & SHA-256 Hashing (Protected)
 router.post("/files/upload", authMiddleware, upload.single("file"), FileController.uploadFile);
 router.post("/files/hash", upload.single("file"), FileController.calculateHashOnly);

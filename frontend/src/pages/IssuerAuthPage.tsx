@@ -46,26 +46,6 @@ export const IssuerAuthPage: React.FC = () => {
     setIsDark(!isDark);
   };
 
-  const loadFixture = (type: "university" | "landboard" | "testing") => {
-    if (type === "university") {
-      setEmail("registrar@oxford-demo.edu");
-      setPassword("GenesisSigner#2026");
-      if (isSignUp) setOrgName("University of Oxford Credential Registry");
-    } else if (type === "landboard") {
-      setEmail("deeds@cadastre-gov.in");
-      setPassword("LandRegistryNode!99");
-      if (isSignUp) setOrgName("Department of Land Records & Cadastre");
-    } else if (type === "testing") {
-      setEmail("cert@med-board.org");
-      setPassword("PhysicianAccred#44");
-      if (isSignUp) setOrgName("National Board of Medical Examiners");
-    }
-    setFeedback({
-      type: "success",
-      message: `Loaded test fixture for institutional authority. Ready to submit.`,
-    });
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
@@ -81,48 +61,44 @@ export const IssuerAuthPage: React.FC = () => {
     setLoading(true);
     setFeedback(null);
 
+    const cleanEmail = email.trim();
     const institutionName = orgName.trim() || "ABC Institute of Technology";
     localStorage.setItem("credchain_selected_role", "issuer");
     localStorage.setItem("credchain_selected_org", institutionName);
 
     try {
       if (isSignUp) {
-        await signUp(email, password, {
+        await signUp(cleanEmail, password, {
           role: "issuer",
           organization: institutionName,
           full_name: institutionName,
         });
+        setIsSignUp(false);
+        setPassword("");
+        setConfirmPassword("");
         setFeedback({
           type: "success",
-          message: `Institutional account registered for ${institutionName}! Redirecting to Issuer Dashboard...`,
+          message: `Account registered for ${institutionName}! Please log in with your email and password.`,
         });
       } else {
-        await signIn(email, password, "issuer", institutionName);
+        await signIn(cleanEmail, password, "issuer", institutionName);
+        const isAdminLogin = cleanEmail.toLowerCase() === "shadabhussain@kitss.edu.in";
         setFeedback({
           type: "success",
-          message: `Authorized as ${institutionName}. Initializing institutional DID session...`,
-        });
-      }
-      setTimeout(() => {
-        navigate("/issuer");
-      }, 800);
-    } catch (err: any) {
-      console.error("Auth error:", err);
-      // If error or demo simulation
-      if (email.includes("holder") || email.includes("student")) {
-        setFeedback({
-          type: "error",
-          message: "This account belongs to a Holder role. Please switch to Holder Login below.",
-        });
-      } else {
-        setFeedback({
-          type: "success",
-          message: `Authorized as ${institutionName}. Redirecting to /issuer...`,
+          message: isAdminLogin
+            ? "Administrator authenticated. Redirecting to Admin Portal..."
+            : `Authorized as ${institutionName}. Initializing institutional DID session...`,
         });
         setTimeout(() => {
-          navigate("/issuer");
-        }, 800);
+          navigate(isAdminLogin ? "/admin" : "/issuer");
+        }, 600);
       }
+    } catch (err: any) {
+      console.error("Auth error:", err);
+      setFeedback({
+        type: "error",
+        message: err?.message || "Account not found. Please sign up first and then log in.",
+      });
     } finally {
       setLoading(false);
     }
@@ -509,43 +485,6 @@ export const IssuerAuthPage: React.FC = () => {
               <div className="mt-4 p-3 bg-surface-container-low dark:bg-[#162327] border border-border-subtle dark:border-[#21353a] flex items-center gap-2.5 text-on-surface-variant dark:text-[#95abaf] font-code-sm text-code-sm">
                 <span className="material-symbols-outlined text-[18px] text-outline dark:text-[#729298]">key</span>
                 <span>Wallet connection is not required for login. Connect your institutional vault inside the dashboard.</span>
-              </div>
-
-              {/* Dedicated Test Fixtures & State Simulation */}
-              <div className="mt-5 p-3.5 bg-surface-container dark:bg-[#162428] border border-dashed border-border-subtle dark:border-[#2d474e]">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-mono tracking-wider font-semibold text-outline dark:text-[#88a9af] uppercase flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">science</span>
-                    Test Fixtures &amp; State Simulation (Demo)
-                  </span>
-                  <span className="text-[10px] text-outline dark:text-[#73949a] font-mono">Mock Auth Only</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <button
-                    className="text-left px-2.5 py-1.5 bg-surface dark:bg-[#1b2b2f] hover:bg-surface-variant dark:hover:bg-[#23383e] border border-border-subtle dark:border-[#2a4047] text-xs font-code-sm text-on-surface dark:text-[#d3e5e8] transition-colors cursor-pointer"
-                    onClick={() => loadFixture("university")}
-                    type="button"
-                  >
-                    <div className="font-semibold text-primary dark:text-[#38e1ea]">1. Univ Registrar</div>
-                    <div className="text-[11px] text-outline dark:text-[#7f9e103] truncate">registrar@oxford-demo.edu</div>
-                  </button>
-                  <button
-                    className="text-left px-2.5 py-1.5 bg-surface dark:bg-[#1b2b2f] hover:bg-surface-variant dark:hover:bg-[#23383e] border border-border-subtle dark:border-[#2a4047] text-xs font-code-sm text-on-surface dark:text-[#d3e5e8] transition-colors cursor-pointer"
-                    onClick={() => loadFixture("landboard")}
-                    type="button"
-                  >
-                    <div className="font-semibold text-primary dark:text-[#38e1ea]">2. Municipal Land</div>
-                    <div className="text-[11px] text-outline dark:text-[#7f9e103] truncate">deeds@cadastre-gov.in</div>
-                  </button>
-                  <button
-                    className="text-left px-2.5 py-1.5 bg-surface dark:bg-[#1b2b2f] hover:bg-surface-variant dark:hover:bg-[#23383e] border border-border-subtle dark:border-[#2a4047] text-xs font-code-sm text-on-surface dark:text-[#d3e5e8] transition-colors cursor-pointer"
-                    onClick={() => loadFixture("testing")}
-                    type="button"
-                  >
-                    <div className="font-semibold text-primary dark:text-[#38e1ea]">3. Testing Board</div>
-                    <div className="text-[11px] text-outline dark:text-[#7f9e103] truncate">cert@med-board.org</div>
-                  </button>
-                </div>
               </div>
             </div>
 
