@@ -130,7 +130,15 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Google Header */}
-        <div className="p-5 border-b border-gray-100 dark:border-gray-800 text-center shrink-0">
+        <div className="relative p-5 border-b border-gray-100 dark:border-gray-800 text-center shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-xl">close</span>
+          </button>
           <div className="flex justify-center mb-2">
             <svg className="w-10 h-10" viewBox="0 0 24 24">
               <path
@@ -267,7 +275,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 font-semibold text-xs transition-colors cursor-pointer"
           >
             Cancel
           </button>
