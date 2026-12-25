@@ -177,32 +177,10 @@ export const setAuthToken = (token?: string, demoRole?: string, demoUserId?: str
   }
 };
 
-const DEFAULT_VERIFIERS: UserProfile[] = [
-  {
-    id: "33333333-3333-3333-3333-333333333333",
-    full_name: "XYZ Global Bank HR & Verifications",
-    email: "verifications@xyz-bank.com",
-    role: "verifier",
-    wallet_address: "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
-    organization: "XYZ Bank (Enterprise Verifier)",
-  },
-  {
-    id: "verifier-002",
-    full_name: "Tata Consultancy Services Background Check",
-    email: "bgv@tcs-enterprise.com",
-    role: "verifier",
-    wallet_address: "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-    organization: "TCS Enterprise Verifications",
-  },
-  {
-    id: "verifier-003",
-    full_name: "Ministry of Higher Education Audit Division",
-    email: "audit@education.gov.in",
-    role: "verifier",
-    wallet_address: "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
-    organization: "Govt. Accreditation Board",
-  },
-];
+const SEEDED_MOCK_VERIFIER_EMAILS = new Set([
+  "hr.verifier@goldmansachs.com",
+  "verifications.google@xyz-bank.com",
+]);
 
 const DEFAULT_HOLDERS: UserProfile[] = [
   {
@@ -489,19 +467,26 @@ export const apiService = {
 
   getVerifiers: async (): Promise<{ verifiers: UserProfile[] }> => {
     try {
-      const res = await api.get("/users/verifiers");
-      if (res.data && Array.isArray(res.data.verifiers)) return res.data;
-    } catch {}
-
-    try {
       const { data } = await supabase
         .from("profiles")
         .select("id, full_name, email, role, organization, wallet_address")
         .eq("role", "verifier");
-      if (data && data.length > 0) return { verifiers: data as UserProfile[] };
+      if (data) {
+        const realVerifiers = (data as UserProfile[]).filter(
+          (v) => !v.email || !SEEDED_MOCK_VERIFIER_EMAILS.has(v.email.toLowerCase())
+        );
+        return { verifiers: realVerifiers };
+      }
     } catch {}
 
-    return { verifiers: DEFAULT_VERIFIERS };
+    if (import.meta.env.VITE_USE_LEGACY_API === "true") {
+      try {
+        const res = await api.get("/users/verifiers");
+        if (res.data && Array.isArray(res.data.verifiers)) return res.data;
+      } catch {}
+    }
+
+    return { verifiers: [] };
   },
 
   getHolders: async (): Promise<{ holders: UserProfile[] }> => {
@@ -935,34 +920,84 @@ export const apiService = {
     verifierName?: string,
     verifierEmail?: string,
     durationHours?: number
-  ): Promise<{ success: boolean; grant: AccessGrant }> => {
-    try {
-      const res = await api.post(`/credentials/${credentialId}/access`, {
-        verifierId,
-        verifierName,
-        verifierEmail,
-        durationHours,
-      });
-      if (res.data && res.data.grant) return res.data;
-    } catch {}
+  ): Promise<{ success: boolean; grant: AccessGrant; emailNotification?: { sent: boolean; reason?: string } }> => {
+    if (import.meta.env.VITE_USE_LEGACY_API === "true") {
+      try {
+        const res = await api.post(`/credentials/${credentialId}/access`, {
+          verifierId,
+          verifierName,
+          verifierEmail,
+          durationHours,
+        });
+        if (res.data && res.data.grant) return res.data;
+      } catch {}
+    }
 
-    const grant: AccessGrant = {
-      id: `grant-${Date.now()}`,
+    const { data: { session } } = await supabase.auth.getSession();
+    const { data: credRow } = await supabase
+      .from("credentials")
+      .select("holder_id")
+      .eq("credential_id", credentialId)
+      .maybeSingle();
+
+    const holderId = session?.user?.id || credRow?.holder_id;
+    if (!holderId) throw new Error("Sign in as the credential holder to grant access.");
+
+    let resolvedVerifierId: string | null = verifierId && /^[0-9a-f-]{36}$/i.test(verifierId) ? verifierId : null;
+    const normalizedEmail = verifierEmail?.trim().toLowerCase() || undefined;
+    let resolvedName = verifierName?.trim() || undefined;
+
+    if (!resolvedVerifierId && normalizedEmail) {
+      const { data: verifierProfile } = await supabase
+        .from("profiles")
+        .select("id, full_name, organization")
+        .eq("email", normalizedEmail)
+        .maybeSingle();
+      if (verifierProfile?.id) {
+        resolvedVerifierId = verifierProfile.id;
+        resolvedName = resolvedName || verifierProfile.organization || verifierProfile.full_name;
+      }
+    }
+
+    const expiresAt = new Date(Date.now() + (durationHours || 48) * 3600000).toISOString();
+    const grantPayload: Record<string, any> = {
       credential_id: credentialId,
-      holder_id: "22222222-2222-2222-2222-222222222222",
-      verifier_id: verifierId,
-      verifier_name: verifierName || "Authorized Verifier",
-      verifier_email: verifierEmail || "verifier@credchain.io",
+      holder_id: holderId,
+      verifier_id: resolvedVerifierId,
+      verifier_name: resolvedName || normalizedEmail || "Authorized Verifier",
+      verifier_email: normalizedEmail || null,
       granted_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + (durationHours || 48) * 3600000).toISOString(),
+      expires_at: expiresAt,
       status: "ACTIVE",
     };
 
-    try {
-      await supabase.from("access_grants").insert(grant);
-    } catch {}
+    const { data: insertedGrant, error: grantError } = resolvedVerifierId
+      ? await supabase
+          .from("access_grants")
+          .upsert(grantPayload, { onConflict: "credential_id,verifier_id" })
+          .select("*")
+          .single()
+      : await supabase.from("access_grants").insert(grantPayload).select("*").single();
 
-    return { success: true, grant };
+    if (grantError) throw new Error(grantError.message);
+
+    let emailNotification: { sent: boolean; reason?: string } | undefined;
+    if (normalizedEmail) {
+      try {
+        const { data: notifyData } = await supabase.functions.invoke("notify-access-event", {
+          body: {
+            type: "ACCESS_GRANTED",
+            credentialId,
+            verifierName: grantPayload.verifier_name,
+            verifierEmail: normalizedEmail,
+            durationHours: durationHours || 48,
+          },
+        });
+        emailNotification = notifyData || undefined;
+      } catch {}
+    }
+
+    return { success: true, grant: insertedGrant as AccessGrant, emailNotification };
   },
 
   revokeAccess: async (credentialId: string, verifierId: string): Promise<{ success: boolean }> => {
@@ -988,62 +1023,80 @@ export const apiService = {
     verifierEmail: string,
     purpose?: string,
     durationHours?: number
-  ): Promise<{ success: boolean; request: any }> => {
-    try {
-      const res = await api.post(`/credentials/${credentialId}/request-access`, {
-        verifierName,
-        verifierEmail,
-        purpose,
-        durationHours,
-      });
-      if (res.data && res.data.request) return res.data;
-    } catch {}
+  ): Promise<{ success: boolean; request: any; emailNotification?: { sent: boolean; reason?: string } }> => {
+    if (import.meta.env.VITE_USE_LEGACY_API === "true") {
+      try {
+        const res = await api.post(`/credentials/${credentialId}/request-access`, {
+          verifierName,
+          verifierEmail,
+          purpose,
+          durationHours,
+        });
+        if (res.data && res.data.request) return res.data;
+      } catch {}
+    }
+
+    const { data: { session } } = await supabase.auth.getSession();
+    const { data: credRow } = await supabase
+      .from("credentials")
+      .select("holder_id")
+      .eq("credential_id", credentialId)
+      .maybeSingle();
 
     const requestObj = {
-      id: `req-${Date.now()}`,
+      id: `req-${crypto.randomUUID()}`,
       credential_id: credentialId,
-      holder_id: "22222222-2222-2222-2222-222222222222",
-      verifier_name: verifierName,
-      verifier_email: verifierEmail,
-      purpose: purpose || "Background Verification",
+      holder_id: credRow?.holder_id || null,
+      verifier_id: session?.user?.id || verifierEmail.trim().toLowerCase(),
+      verifier_name: verifierName.trim(),
+      verifier_email: verifierEmail.trim().toLowerCase(),
+      purpose: purpose?.trim() || "Credential & Background Verification",
       duration_hours: durationHours || 48,
       status: "PENDING",
       requested_at: new Date().toISOString(),
     };
 
+    const { error } = await supabase.from("access_requests").insert(requestObj);
+    if (error) throw new Error(error.message);
+
+    let emailNotification: { sent: boolean; reason?: string } = { sent: false };
     try {
-      await supabase.from("access_requests").insert(requestObj);
+      const { data: notifyData, error: notifyError } = await supabase.functions.invoke("notify-access-event", {
+        body: {
+          type: "ACCESS_REQUESTED",
+          credentialId,
+          requestId: requestObj.id,
+          verifierName: requestObj.verifier_name,
+          verifierEmail: requestObj.verifier_email,
+          purpose: requestObj.purpose,
+          durationHours: requestObj.duration_hours,
+        },
+      });
+      if (!notifyError && notifyData) {
+        emailNotification = notifyData;
+      }
     } catch {}
 
-    return { success: true, request: requestObj };
+    return { success: true, request: requestObj, emailNotification };
   },
 
   listAccessRequests: async (): Promise<{ requests: any[] }> => {
-    try {
-      const res = await api.get("/access/requests");
-      if (res.data && Array.isArray(res.data.requests)) return res.data;
-    } catch {}
+    if (import.meta.env.VITE_USE_LEGACY_API === "true") {
+      try {
+        const res = await api.get("/access/requests");
+        if (res.data && Array.isArray(res.data.requests)) return res.data;
+      } catch {}
+    }
 
     try {
-      const { data } = await supabase.from("access_requests").select("*");
-      if (data && data.length > 0) return { requests: data };
+      const { data } = await supabase
+        .from("access_requests")
+        .select("*")
+        .order("requested_at", { ascending: false });
+      if (data) return { requests: data };
     } catch {}
 
-    return {
-      requests: [
-        {
-          id: "req-001",
-          credential_id: "CRED-2026-ENG-0891",
-          holder_id: "22222222-2222-2222-2222-222222222222",
-          verifier_name: "XYZ Global Bank HR & Verifications",
-          verifier_email: "verifications@xyz-bank.com",
-          purpose: "Pre-Employment Background Verification for Rahul Kumar",
-          duration_hours: 48,
-          status: "PENDING",
-          requested_at: new Date(Date.now() - 3600000).toISOString(),
-        },
-      ],
-    };
+    return { requests: [] };
   },
 
   respondAccessRequest: async (
@@ -1051,24 +1104,47 @@ export const apiService = {
     approved: boolean,
     durationHours?: number
   ): Promise<{ success: boolean; grant?: AccessGrant; message?: string }> => {
-    try {
-      const res = await api.post(`/access/requests/${requestId}/respond`, {
-        approved,
-        durationHours,
-      });
-      if (res.data) return res.data;
-    } catch {}
+    if (import.meta.env.VITE_USE_LEGACY_API === "true") {
+      try {
+        const res = await api.post(`/access/requests/${requestId}/respond`, {
+          approved,
+          durationHours,
+        });
+        if (res.data) return res.data;
+      } catch {}
+    }
 
-    try {
-      await supabase
-        .from("access_requests")
-        .update({ status: approved ? "APPROVED" : "REJECTED" })
-        .eq("id", requestId);
-    } catch {}
+    const { data: reqRow, error: fetchErr } = await supabase
+      .from("access_requests")
+      .select("*")
+      .eq("id", requestId)
+      .single();
+    if (fetchErr || !reqRow) throw new Error(fetchErr?.message || "Access request not found.");
+
+    const { error: updateErr } = await supabase
+      .from("access_requests")
+      .update({ status: approved ? "APPROVED" : "REJECTED", updated_at: new Date().toISOString() })
+      .eq("id", requestId);
+    if (updateErr) throw new Error(updateErr.message);
+
+    if (approved) {
+      const grantRes = await apiService.grantAccess(
+        reqRow.credential_id,
+        reqRow.verifier_id || "",
+        reqRow.verifier_name,
+        reqRow.verifier_email,
+        durationHours || reqRow.duration_hours || 48
+      );
+      return {
+        success: true,
+        grant: grantRes.grant,
+        message: "Access request approved and granted.",
+      };
+    }
 
     return {
       success: true,
-      message: approved ? "Access request approved." : "Access request declined.",
+      message: "Access request declined.",
     };
   },
 

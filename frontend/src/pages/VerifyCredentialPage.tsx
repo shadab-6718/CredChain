@@ -21,6 +21,11 @@ export const VerifyCredentialPage: React.FC = () => {
   const [cameraActive, setCameraActive] = useState(true);
   const [cameraStatus, setCameraStatus] = useState<"idle" | "requesting" | "scanning" | "paused" | "error">("idle");
   const [cameraError, setCameraError] = useState("");
+  const [reqVerifierName, setReqVerifierName] = useState(user?.organization || user?.full_name || "");
+  const [reqVerifierEmail, setReqVerifierEmail] = useState(user?.email || "");
+  const [reqPurpose, setReqPurpose] = useState("Credential & Background Verification");
+  const [isRequestingAccess, setIsRequestingAccess] = useState(false);
+  const [accessRequestFeedback, setAccessRequestFeedback] = useState<string | null>(null);
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
 
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -750,6 +755,83 @@ export const VerifyCredentialPage: React.FC = () => {
                       Lifecycle Audit History
                     </h4>
                     <Timeline events={history} />
+                  </div>
+                )}
+
+                {result.credential && (
+                  <div className="mt-4 p-4 bg-surface-container-low dark:bg-[#101c20] border border-border-subtle dark:border-slate-700 rounded space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-on-surface dark:text-white">
+                        Request Holder Permission / Time-Boxed Access
+                      </span>
+                      <span className="text-[11px] text-on-surface-variant dark:text-slate-400">
+                        Sends an email to the credential holder to grant you access
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        value={reqVerifierName || user?.organization || user?.full_name || ""}
+                        onChange={(e) => setReqVerifierName(e.target.value)}
+                        placeholder="Your Name / Organization"
+                        className="p-2 text-xs border border-border-subtle dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 text-on-surface dark:text-white"
+                      />
+                      <input
+                        type="email"
+                        value={reqVerifierEmail || user?.email || ""}
+                        onChange={(e) => setReqVerifierEmail(e.target.value)}
+                        placeholder="Your Verifier Email"
+                        className="p-2 text-xs border border-border-subtle dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 text-on-surface dark:text-white"
+                      />
+                      <input
+                        type="text"
+                        value={reqPurpose}
+                        onChange={(e) => setReqPurpose(e.target.value)}
+                        placeholder="Verification Purpose"
+                        className="p-2 text-xs border border-border-subtle dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 text-on-surface dark:text-white"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={isRequestingAccess}
+                        onClick={async () => {
+                          const vName = (reqVerifierName || user?.organization || user?.full_name || "").trim();
+                          const vEmail = (reqVerifierEmail || user?.email || "").trim();
+                          if (!vName || !vEmail) {
+                            setAccessRequestFeedback("Enter your verifier name and email to notify the holder.");
+                            return;
+                          }
+                          setIsRequestingAccess(true);
+                          setAccessRequestFeedback(null);
+                          try {
+                            const reqRes = await apiService.requestAccess(
+                              result.credential!.credential_id || credentialId,
+                              vName,
+                              vEmail,
+                              reqPurpose
+                            );
+                            setAccessRequestFeedback(
+                              reqRes.emailNotification?.sent
+                                ? "Access request saved and email sent to the credential holder."
+                                : `Access request saved.${reqRes.emailNotification?.reason ? ` (${reqRes.emailNotification.reason})` : ""}`
+                            );
+                          } catch (err: any) {
+                            setAccessRequestFeedback(err?.message || "Failed to send access request.");
+                          } finally {
+                            setIsRequestingAccess(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 text-xs bg-primary text-white font-bold rounded hover:bg-primary-fixed-variant disabled:opacity-50"
+                      >
+                        {isRequestingAccess ? "Sending Request..." : "Request Access & Notify Holder"}
+                      </button>
+                      {accessRequestFeedback && (
+                        <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                          {accessRequestFeedback}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

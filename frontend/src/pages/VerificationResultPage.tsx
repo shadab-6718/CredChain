@@ -1214,9 +1214,31 @@ export const VerificationResultPage: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
                       <button
                         className="bg-primary hover:bg-primary-fixed-variant dark:bg-teal-600 dark:hover:bg-teal-500 text-on-primary font-label-md text-label-md py-2.5 px-6 rounded transition-all flex items-center gap-2 border border-primary dark:border-teal-500 shadow cursor-pointer"
-                        onClick={() => {
-                          setAccessRequested(true);
-                          triggerToast("Time-boxed authorization request dispatched to credential holder's queue");
+                        onClick={async () => {
+                          const targetCredId = liveResult?.credential?.credential_id || credentialId || formDid.trim();
+                          const vName = user?.organization || user?.full_name || "External Verifier";
+                          const vEmail = user?.email || "";
+                          if (!vEmail) {
+                            navigate("/auth/verifier");
+                            return;
+                          }
+                          try {
+                            const reqRes = await apiService.requestAccess(
+                              targetCredId,
+                              vName,
+                              vEmail,
+                              "Time-Boxed Milestone & Document Verification",
+                              48
+                            );
+                            setAccessRequested(true);
+                            triggerToast(
+                              reqRes.emailNotification?.sent
+                                ? "Access request dispatched & holder notified via email"
+                                : "Time-boxed authorization request dispatched to credential holder's queue"
+                            );
+                          } catch (err: any) {
+                            triggerToast(err?.message || "Failed to dispatch access request");
+                          }
                         }}
                         type="button"
                       >

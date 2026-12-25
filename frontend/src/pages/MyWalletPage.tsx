@@ -14,6 +14,8 @@ export const MyWalletPage: React.FC = () => {
   const [grantModalCred, setGrantModalCred] = useState<Credential | null>(null);
   const [verifiersList, setVerifiersList] = useState<UserProfile[]>([]);
   const [selectedVerifierId, setSelectedVerifierId] = useState<string>("");
+  const [customVerifierEmail, setCustomVerifierEmail] = useState<string>("");
+  const [customVerifierName, setCustomVerifierName] = useState<string>("");
   const [isGranting, setIsGranting] = useState<boolean>(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [walletToast, setWalletToast] = useState<{ message: string; type: "success" | "info" | "error" } | null>(null);
@@ -78,18 +80,37 @@ export const MyWalletPage: React.FC = () => {
   const safeVerifiers = Array.isArray(verifiersList) ? verifiersList : [];
 
   const handleGrantAccess = async () => {
-    if (!grantModalCred || !selectedVerifierId) return;
+    if (!grantModalCred) return;
+    const trimmedCustomEmail = customVerifierEmail.trim().toLowerCase();
+    const verifier = verifiersList.find((v) => v.id === selectedVerifierId);
+    const targetEmail = trimmedCustomEmail || verifier?.email;
+    const targetName = customVerifierName.trim() || verifier?.organization || verifier?.full_name || targetEmail;
+    const targetId = trimmedCustomEmail ? "" : (verifier?.id || "");
+
+    if (!targetId && !targetEmail) {
+      alert("Please select a registered verifier or enter a verifier email.");
+      return;
+    }
+
     setIsGranting(true);
     try {
-      const verifier = verifiersList.find((v) => v.id === selectedVerifierId);
-      await apiService.grantAccess(
+      const res = await apiService.grantAccess(
         grantModalCred.credential_id,
-        selectedVerifierId,
-        verifier?.full_name || verifier?.organization,
-        verifier?.email
+        targetId,
+        targetName,
+        targetEmail
       );
-      alert(`Access granted to ${verifier?.full_name || "Verifier"} successfully!`);
+      const emailMsg = res.emailNotification?.sent
+        ? ` Email notification sent to ${targetEmail}.`
+        : "";
+      setWalletToast({
+        message: `Access granted to ${targetName || "Verifier"}!${emailMsg}`,
+        type: "success",
+      });
+      setTimeout(() => setWalletToast(null), 5000);
       setGrantModalCred(null);
+      setCustomVerifierEmail("");
+      setCustomVerifierName("");
       loadData();
     } catch (err: any) {
       alert(`Failed to grant access: ${err.message}`);
@@ -706,25 +727,54 @@ export const MyWalletPage: React.FC = () => {
               Grant Verifier Access
             </h3>
             <p className="text-xs text-on-surface-variant dark:text-slate-400 mb-4">
-              Select an authorized organization or bank to grant permission to verify{" "}
+              Select a registered verifier or enter the email of whoever is verifying{" "}
               <strong>{grantModalCred.title}</strong>.
             </p>
 
+            {verifiersList.length > 0 && (
+              <div className="mb-3">
+                <label className="block text-xs font-semibold mb-1 text-on-surface dark:text-slate-300">
+                  Select Registered Verifier
+                </label>
+                <select
+                  value={selectedVerifierId}
+                  onChange={(e) => setSelectedVerifierId(e.target.value)}
+                  disabled={Boolean(customVerifierEmail.trim())}
+                  className="w-full p-2 text-xs border border-border-subtle dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 text-on-surface dark:text-white disabled:opacity-50"
+                >
+                  {verifiersList.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.full_name} ({v.organization || v.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="mb-3">
+              <label className="block text-xs font-semibold mb-1 text-on-surface dark:text-slate-300">
+                {verifiersList.length > 0 ? "Or Enter Verifier Email Directly" : "Verifier Email"}
+              </label>
+              <input
+                type="email"
+                value={customVerifierEmail}
+                onChange={(e) => setCustomVerifierEmail(e.target.value)}
+                placeholder="verifier@organization.com"
+                className="w-full p-2 text-xs border border-border-subtle dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 text-on-surface dark:text-white"
+              />
+            </div>
+
             <div className="mb-4">
               <label className="block text-xs font-semibold mb-1 text-on-surface dark:text-slate-300">
-                Select Verifier Entity
+                Verifier / Organization Name (optional)
               </label>
-              <select
-                value={selectedVerifierId}
-                onChange={(e) => setSelectedVerifierId(e.target.value)}
+              <input
+                type="text"
+                value={customVerifierName}
+                onChange={(e) => setCustomVerifierName(e.target.value)}
+                placeholder="e.g. Acme HR Verification"
                 className="w-full p-2 text-xs border border-border-subtle dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 text-on-surface dark:text-white"
-              >
-                {verifiersList.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.full_name} ({v.organization || v.email})
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div className="flex justify-end gap-2">

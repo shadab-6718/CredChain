@@ -1,2 +1,5 @@
 [functions.notify-credential-issued]
 verify_jwt = false
+
+[functions.notify-access-event]
+verify_jwt = false
