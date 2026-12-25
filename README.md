@@ -8,7 +8,7 @@
   <img alt="Encryption" src="https://img.shields.io/badge/Security-AES--256--GCM-orange.svg" />
 </p>
 
-<p align="center"><a href="#interface-gallery">Interface gallery</a> · <a href="#platform-architecture">Architecture</a> · <a href="#quick-start">Quick start</a> · <a href="#live-demonstration-walkthrough">Page previews</a> · <a href="#credential-email-notifications">Email previews</a> · <a href="#security--privacy">Security</a></p>
+<p align="center"><a href="#interface-gallery">Interface gallery</a> · <a href="#platform-architecture">Architecture</a> · <a href="#quick-start">Quick start</a> · <a href="#live-demonstration-walkthrough">Walkthrough</a> · <a href="#credential-email-notifications">Email previews</a> · <a href="#security--privacy">Security</a></p>
 
 > **Smart India Hackathon (SIH 2026) — PS 26194**  
 > **Category:** Software | **Theme:** Blockchain & Cybersecurity | **Organization:** AICTE / MIC  
@@ -192,14 +192,11 @@ The revoke action applies when the verifier already has access. For a new reques
 
 ---
 
-## Live Demonstration Walkthrough
+## 🧪 Live Demonstration Walkthrough
 
-Use the top **Role Switcher** in the navbar to test all 4 personas. The page images below are illustrative mockups based on the walkthrough. They can be replaced with application screenshots when available:
+Use the top **Role Switcher** in the navbar to test all 4 personas:
 
 ### 1. Institutional Milestone & Final Issuance (`/issue`)
-
-![Illustrative mockup of the Issue credential page](assets/issue.svg)
-
 * Select **🏛️ Issuer (ABC Institute of Technology)**.
 * Navigate to **Issue Credential** (`/issue`).
 * Toggle between **Milestone Event** or **Final Degree Certificate**.
@@ -207,17 +204,11 @@ Use the top **Role Switcher** in the navbar to test all 4 personas. The page ima
 * The credential is encrypted, hashed, anchored on-chain, and routed to the holder in `PENDING` state.
 
 ### 2. Holder Review & Acceptance (`/wallet`)
-
-![Illustrative mockup of the Holder wallet page](assets/wallet.svg)
-
 * Switch role to **👤 Holder (Rahul Kumar)**.
 * In the wallet banner, notice the pending credential offer.
 * Click **Accept** (or **Reject**). The credential transitions to `ACTIVE`, and on-chain history logs the acceptance.
 
 ### 3. Verification & Milestone Inspection (`/verify`)
-
-![Illustrative mockup of the Verification page with milestone trail](assets/verify.svg)
-
 * Switch role to **🔍 Verifier (XYZ Global Bank)**.
 * Verify `BTECH-2026-001` or upload a document:
   * **Result:** Displays **✓ Valid Credential** with **Credential Type**, **Credential Name**, **Issuer**, and **Holder Name**.
@@ -228,17 +219,8 @@ Use the top **Role Switcher** in the navbar to test all 4 personas. The page ima
 * **Result:** Flagged as **✕ Forged Credential (Broken Milestone Trail)**. Proves that even if a paper certificate is visually authentic, it cannot forge an unbroken on-chain learning trail.
 
 ### 5. Revocation Flow (`/revoke`)
-
-![Illustrative mockup of the Credential revocation page](assets/revoke.svg)
-
 * As Issuer, revoke any active credential with an official reason.
 * Verifying the credential immediately flags it as **✕ Revoked**.
-
-### Explorer
-
-The frontend also includes an explorer for inspecting proof records. The illustration shows the intended view at a high level.
-
-![Illustrative ledger explorer page](assets/explorer.svg)
 
 ---
 
