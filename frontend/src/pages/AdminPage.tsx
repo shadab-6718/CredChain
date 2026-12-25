@@ -131,7 +131,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
     },
   ];
 
-  const [issuersList, setIssuersList] = useState(initialIssuers);
+  const [issuersList, setIssuersList] = useState<typeof initialIssuers>([]);
   const [issuerSearch, setIssuerSearch] = useState("");
   const [showOnboardModal, setShowOnboardModal] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -141,11 +141,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
     apiService
       .listInstitutions()
       .then((res) => {
-        if (res.institutions && res.institutions.length > 0) {
-          setIssuersList(res.institutions);
-        }
+        setIssuersList(res.institutions);
       })
-      .catch(() => {});
+      .catch((err) => setToastMessage(err.message || "Could not load institutions."));
   }, [isAuthorizedAdmin]);
 
   // New Institution Form state
@@ -179,9 +177,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
       const created = res.institution || fallbackEntry;
       setIssuersList((prev) => [created, ...prev.filter((i) => i.id !== created.id)]);
       setToastMessage(`Successfully onboarded & whitelisted ${created.name} on Polygon Amoy.`);
-    } catch {
-      setIssuersList([fallbackEntry, ...issuersList]);
-      setToastMessage(`Successfully onboarded & whitelisted ${fallbackEntry.name} on Polygon Amoy.`);
+    } catch (err: any) {
+      setToastMessage(err.message || "Could not onboard institution.");
+      return;
     }
 
     setShowOnboardModal(false);
@@ -196,7 +194,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ initialTab, mode }) => {
     const nextStatus = target.status === "ACCREDITED" ? "SUSPENDED" : "ACCREDITED";
     try {
       await apiService.updateInstitutionStatus(id, nextStatus);
-    } catch {}
+    } catch (err: any) {
+      setToastMessage(err.message || "Could not update institution status.");
+      return;
+    }
     setIssuersList((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status: nextStatus } : item))
     );

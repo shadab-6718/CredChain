@@ -81,6 +81,45 @@ export const api = axios.create({
   },
 });
 
+// Supabase is the default deployment. Only contact the optional Express API
+// when a deployment explicitly opts in.
+api.interceptors.request.use((config) => {
+  if (import.meta.env.VITE_USE_LEGACY_API !== "true") {
+    return Promise.reject(new Error("Express API is disabled"));
+  }
+  return config;
+});
+
+function mapInstitution(row: any) {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email || undefined,
+    category: row.category,
+    governingBody: row.governing_body,
+    status: row.status,
+    credentialsIssued: row.credentials_issued,
+    registeredAt: row.registered_at,
+  };
+}
+
+async function saveInstitution(data: {
+  id?: string; name: string; email?: string; category?: string;
+  governingBody?: string; status?: "PENDING" | "ACCREDITED" | "SUSPENDED";
+}, admin: boolean) {
+  const { data: row, error } = await supabase.rpc("save_credchain_institution", {
+    p_id: data.id || null,
+    p_name: data.name,
+    p_email: data.email || null,
+    p_category: data.category || null,
+    p_governing_body: data.governingBody || null,
+    p_status: admin ? data.status || "PENDING" : "PENDING",
+    p_admin: admin,
+  });
+  if (error) throw new Error(error.message);
+  return { success: true, institution: mapInstitution(row) };
+}
+
 // Guard against Vercel/SPA serving index.html for unmatched API routes
 api.interceptors.response.use(
   (response) => {
@@ -298,6 +337,20 @@ const saveLocalCachedCredentials = (creds: Credential[]) => {
 export const apiService = {
   // Auth
   getProfile: async (): Promise<{ profile: UserProfile }> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      const { data, error } = await supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
+      if (error) throw new Error(error.message);
+      const email = session.user.email || "";
+      const metadata = session.user.user_metadata || {};
+      return { profile: {
+        id: session.user.id, email,
+        full_name: data?.full_name || metadata.full_name || metadata.name || email.split("@")[0],
+        role: email.toLowerCase() === "shadabhussain@kitss.edu.in" ? "admin" : data?.role || metadata.role || "holder",
+        organization: data?.organization || metadata.organization || "",
+        wallet_address: data?.wallet_address || undefined,
+      } };
+    }
     try {
       const res = await api.get("/auth/profile");
       if (res.data && res.data.profile) return res.data;
@@ -327,6 +380,19 @@ export const apiService = {
     organization?: string,
     fullName?: string
   ): Promise<{ success: boolean; profile: UserProfile }> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      const email = session.user.email || "";
+      const effectiveRole = email.toLowerCase() === "shadabhussain@kitss.edu.in" ? "admin" : role === "admin" ? "holder" : role;
+      const profile: UserProfile = {
+        id: session.user.id, email,
+        full_name: fullName || session.user.user_metadata?.full_name || email.split("@")[0],
+        role: effectiveRole, organization: organization || session.user.user_metadata?.organization || "",
+      };
+      const { error } = await supabase.from("profiles").upsert(profile, { onConflict: "id" });
+      if (error) throw new Error(error.message);
+      return { success: true, profile };
+    }
     try {
       const res = await api.post("/auth/role", { role, organization, fullName });
       if (res.data && res.data.profile) return res.data;
@@ -347,8 +413,9 @@ export const apiService = {
   },
 
   listInstitutions: async (): Promise<{ institutions: any[] }> => {
-    const res = await api.get("/admin/institutions");
-    return res.data;
+    const { data, error } = await supabase.from("institutions").select("*").order("registered_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return { institutions: (data || []).map(mapInstitution) };
   },
 
   registerInstitution: async (data: {
@@ -359,8 +426,7 @@ export const apiService = {
     governingBody?: string;
     status?: "PENDING" | "ACCREDITED" | "SUSPENDED";
   }): Promise<{ success: boolean; institution: any }> => {
-    const res = await api.post("/auth/register-institution", data);
-    return res.data;
+    return saveInstitution(data, false);
   },
 
   onboardInstitution: async (data: {
@@ -371,16 +437,16 @@ export const apiService = {
     governingBody?: string;
     status?: "PENDING" | "ACCREDITED" | "SUSPENDED";
   }): Promise<{ success: boolean; institution: any }> => {
-    const res = await api.post("/admin/institutions", data);
-    return res.data;
+    return saveInstitution(data, true);
   },
 
   updateInstitutionStatus: async (
     id: string,
     status: "PENDING" | "ACCREDITED" | "SUSPENDED"
   ): Promise<{ success: boolean; institution: any }> => {
-    const res = await api.patch(`/admin/institutions/${encodeURIComponent(id)}/status`, { status });
-    return res.data;
+    const { data, error } = await supabase.rpc("set_credchain_institution_status", { p_id: id, p_status: status });
+    if (error) throw new Error(error.message);
+    return { success: true, institution: mapInstitution(data) };
   },
 
   saveGoogleUser: async (data: {

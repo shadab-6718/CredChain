@@ -110,6 +110,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             currentProfile.organization = currentProfile.organization || "Central Accreditation & Governance Board (KITS)";
           }
 
+          if (currentProfile.role === "issuer" && currentProfile.organization) {
+            try {
+              await apiService.registerInstitution({ name: currentProfile.organization, email });
+            } catch (err) {
+              console.warn("Institution registration could not be synced:", err);
+            }
+          }
+
           setUser(currentProfile);
           localStorage.setItem("credchain_user", JSON.stringify(currentProfile));
         } else if (user) {
@@ -136,7 +144,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     initAuth();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Supabase auth callbacks hold the auth lock. Run database work after it is released.
+      setTimeout(() => { void (async () => {
       if (session?.user) {
         setIsDemoMode(false);
         const savedRole = (localStorage.getItem("credchain_selected_role") as UserRole) || null;
@@ -185,6 +195,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               : sessionFullName,
         };
         if (isAdminEmail(profileToSet.email)) profileToSet.role = "admin";
+        if (profileToSet.role === "issuer" && profileToSet.organization) {
+          try {
+            await apiService.registerInstitution({ name: profileToSet.organization, email });
+          } catch (err) {
+            console.warn("Institution registration could not be synced:", err);
+          }
+        }
         setUser(profileToSet);
         localStorage.setItem("credchain_user", JSON.stringify(profileToSet));
       } else {
@@ -193,6 +210,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setAuthToken(undefined);
         }
       }
+      })(); }, 0);
     });
 
     return () => {
@@ -269,6 +287,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const updateRes = await apiService.updateProfileRole(role, organization, metaFullName);
         if (updateRes?.profile) {
+          if (updateRes.profile.role === "issuer" && updateRes.profile.organization) {
+            await apiService.registerInstitution({ name: updateRes.profile.organization, email: cleanEmail });
+          }
           const mergedProfile: UserProfile = {
             ...updateRes.profile,
             email: data.session.user.email || cleanEmail,
@@ -375,7 +396,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error) throw error;
 
       // Register institution as PENDING if signing up as an issuer
-      if (role === "issuer" && (organization || resolvedName)) {
+      if (data.session && role === "issuer" && (organization || resolvedName)) {
         try {
           await apiService.registerInstitution({
             name: organization || resolvedName,

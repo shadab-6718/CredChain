@@ -134,14 +134,17 @@ npm run dev:frontend
 ```
 Open **`http://localhost:5173`** in your browser.
 
-### API routing on Vercel
+### Supabase-only deployment
 
-Deploy the backend as a web service (for example, using `render.yaml`). In the
-Vercel frontend project, set `VITE_API_URL` to the backend's public API base URL,
-including `/api`, such as `https://your-backend.onrender.com/api`. Redeploy the
-frontend after changing this build-time variable. The local `/api` default uses
-the Vite development proxy and requires the backend on port 5000. Check the
-deployed backend's `/api/health` endpoint if requests still fail.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel frontend
+project. The frontend uses Supabase by default and does not require an Express
+server. Keep `VITE_USE_LEGACY_API` unset. Redeploy after changing these variables.
+
+Apply the SQL files in `supabase/migrations` in filename order to a new project.
+For an existing project with the institutions schema already applied, run
+`20261226_supabase_institution_rpc.sql` in the Supabase SQL Editor before using
+institution onboarding or approval. The migration restricts administrative
+writes to the confirmed Supabase Auth account for the configured admin email.
 
 ---
 
