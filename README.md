@@ -134,6 +134,15 @@ npm run dev:frontend
 ```
 Open **`http://localhost:5173`** in your browser.
 
+### API routing on Vercel
+
+Deploy the backend as a web service (for example, using `render.yaml`). In the
+Vercel frontend project, set `VITE_API_URL` to the backend's public API base URL,
+including `/api`, such as `https://your-backend.onrender.com/api`. Redeploy the
+frontend after changing this build-time variable. The local `/api` default uses
+the Vite development proxy and requires the backend on port 5000. Check the
+deployed backend's `/api/health` endpoint if requests still fail.
+
 ---
 
 ## 🧪 Live Demonstration Walkthrough

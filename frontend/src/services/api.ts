@@ -96,7 +96,12 @@ api.interceptors.response.use(
     }
     return response;
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 405) {
+      error.message = "The API rejected this request method. Check that the frontend points to the CredChain backend URL and that the backend supports this operation.";
+    }
+    return Promise.reject(error);
+  }
 );
 
 // Attach Supabase JWT or Demo headers automatically
