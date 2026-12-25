@@ -1,5 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6";
+import { logoBase64 } from "./logo.ts";
+
+const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[c] || c));
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -60,6 +65,8 @@ Deno.serve(async (req) => {
   if (claimError) return reply({ sent: false, reason: "Notification tracking unavailable." }, 503);
   try {
     const port = Number(Deno.env.get("SMTP_PORT") || "587");
+    const holderUrl = `${clientUrl}/auth/holder`;
+    const holderName = cred.holder_name || "Holder";
     const transport = nodemailer.createTransport({
       host, port, secure: Deno.env.get("SMTP_SECURE") === "true" || port === 465,
       auth: { user: smtpUser, pass: smtpPass },
@@ -67,8 +74,19 @@ Deno.serve(async (req) => {
     });
     await transport.sendMail({
       from, to: recipient,
-      subject: `Credential issued by ${String(cred.issuer_name).replace(/[\r\n]/g, " ")} - CredChain`,
-      text: `Hello ${cred.holder_name || "Holder"},\n\n${cred.issuer_name} has issued "${cred.title}" (ID: ${credentialId}) to you on CredChain.\n\nLog in to review and accept it:\n${clientUrl}/auth/holder\n\nCredChain`,
+      subject: `Credential Issued by ${String(cred.issuer_name).replace(/[\r\n]/g, " ")} — CredChain`,
+      text: `Hello ${holderName},\n\n${cred.issuer_name} has issued ${cred.title} (ID: ${credentialId}) to you on CredChain.\n\nLog in to accept the credential:\n${holderUrl}\n\nRegards,\nCredChain`,
+      html: `<div style="font-family:Arial,sans-serif;color:#17242a;line-height:1.5;max-width:560px;border:1px solid #d9e2ea;border-radius:10px;padding:24px;background:#fff">
+        <div style="border-bottom:1px solid #d9e2ea;padding-bottom:16px;margin-bottom:22px">
+          <img src="cid:credchain-logo" alt="" width="32" height="32" style="vertical-align:middle"> <strong style="font-size:22px;color:#004d40;vertical-align:middle">Cred<span style="color:#00acc1">Chain</span></strong>
+        </div>
+        <p>Hello ${escapeHtml(holderName)},</p>
+        <p><strong>${escapeHtml(cred.issuer_name)}</strong> has issued <strong>${escapeHtml(cred.title)}</strong> (ID: ${escapeHtml(credentialId)}) to you on CredChain.</p>
+        <p>Please log in to your Holder account to accept the credential:</p>
+        <p style="margin:22px 0"><a href="${escapeHtml(holderUrl)}" style="display:inline-block;background:#006a6a;color:#fff;padding:12px 20px;border-radius:7px;text-decoration:none;font-weight:bold">Log in to Holder Account</a></p>
+        <p style="font-size:13px">Direct link: <a href="${escapeHtml(holderUrl)}">${escapeHtml(holderUrl)}</a></p>
+        <p>Regards,<br>CredChain</p></div>`,
+      attachments: [{ filename: "credchain-logo.png", content: logoBase64, encoding: "base64", contentType: "image/png", cid: "credchain-logo" }],
     });
   } catch {
     await db.from("credential_email_notifications").delete().eq("credential_id", credentialId);
