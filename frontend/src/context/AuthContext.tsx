@@ -64,10 +64,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             : (savedRole || (session.user.user_metadata?.role as UserRole) || "holder");
           setAuthToken(session.access_token, activeRole, session.user.id);
 
+          const sessionFullName =
+            session.user.user_metadata?.full_name ||
+            session.user.user_metadata?.name ||
+            email.split("@")[0] ||
+            "User";
+
           const fallbackProfile: UserProfile = {
             id: session.user.id,
             email,
-            full_name: session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "User",
+            full_name: sessionFullName,
             role: activeRole,
             organization: savedOrg || session.user.user_metadata?.organization || "",
           };
@@ -75,7 +81,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           let currentProfile: UserProfile = fallbackProfile;
           try {
             if (savedRole && !isAdminEmail(email)) {
-              const updateRes = await apiService.updateProfileRole(savedRole, savedOrg);
+              const updateRes = await apiService.updateProfileRole(savedRole, savedOrg, sessionFullName);
               if (updateRes?.profile) currentProfile = updateRes.profile;
             } else {
               const res = await apiService.getProfile();
@@ -88,6 +94,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (!currentProfile || !currentProfile.id) {
             currentProfile = fallbackProfile;
           }
+
+          currentProfile = {
+            ...currentProfile,
+            id: currentProfile.id || session.user.id,
+            email: currentProfile.email || email,
+            full_name:
+              currentProfile.full_name && currentProfile.full_name !== "User"
+                ? currentProfile.full_name
+                : sessionFullName,
+          };
 
           if (isAdminEmail(currentProfile.email)) {
             currentProfile.role = "admin";
@@ -130,11 +146,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? "admin"
           : (savedRole || (session.user.user_metadata?.role as UserRole) || "holder");
 
+        const sessionFullName =
+          session.user.user_metadata?.full_name ||
+          session.user.user_metadata?.name ||
+          email.split("@")[0] ||
+          "User";
+
         setAuthToken(session.access_token, activeRole, session.user.id);
         const fallbackProfile: UserProfile = {
           id: session.user.id,
           email,
-          full_name: session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "User",
+          full_name: sessionFullName,
           role: activeRole,
           organization: savedOrg || session.user.user_metadata?.organization || "",
         };
@@ -142,7 +164,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         let profileToSet: UserProfile = fallbackProfile;
         try {
           if (savedRole && !isAdminEmail(email)) {
-            const updateRes = await apiService.updateProfileRole(savedRole, savedOrg);
+            const updateRes = await apiService.updateProfileRole(savedRole, savedOrg, sessionFullName);
             if (updateRes?.profile) profileToSet = updateRes.profile;
           } else {
             const res = await apiService.getProfile();
@@ -153,6 +175,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         if (!profileToSet || !profileToSet.id) profileToSet = fallbackProfile;
+        profileToSet = {
+          ...profileToSet,
+          id: profileToSet.id || session.user.id,
+          email: profileToSet.email || email,
+          full_name:
+            profileToSet.full_name && profileToSet.full_name !== "User"
+              ? profileToSet.full_name
+              : sessionFullName,
+        };
         if (isAdminEmail(profileToSet.email)) profileToSet.role = "admin";
         setUser(profileToSet);
         localStorage.setItem("credchain_user", JSON.stringify(profileToSet));

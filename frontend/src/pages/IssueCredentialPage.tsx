@@ -12,7 +12,7 @@ export const IssueCredentialPage: React.FC = () => {
 
   const [credentialType, setCredentialType] = useState("Degree Certificate");
   const [organizationName, setOrganizationName] = useState(user?.organization || "ABC Institute of Technology");
-  const [holdersList, setHoldersList] = useState<any[]>([]);
+  const [holdersList] = useState<any[]>([]);
   const [selectedHolderId, setSelectedHolderId] = useState<string>("custom");
   const [holderName, setHolderName] = useState("");
   const [holderEmail, setHolderEmail] = useState("");
@@ -30,14 +30,6 @@ export const IssueCredentialPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState("");
   const [successResult, setSuccessResult] = useState<any>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-
-  useEffect(() => {
-    apiService.getHolders().then((res) => {
-      if (res.holders && res.holders.length > 0) {
-        setHoldersList(res.holders);
-      }
-    }).catch(() => {});
-  }, []);
 
   const handleHolderSelection = (val: string) => {
     setSelectedHolderId(val);
