@@ -609,6 +609,18 @@ export const apiService = {
         if (result.error) throw new Error(result.error.message);
         holder = result.data;
       }
+      let resolvedLinkedPreviousEventId: string | null = null;
+      const requestedLinkedId = payload.linkedPreviousEventId?.trim();
+      if (requestedLinkedId) {
+        const parentCheck = await supabase
+          .from("credentials")
+          .select("credential_id")
+          .eq("credential_id", requestedLinkedId)
+          .maybeSingle();
+        if (!parentCheck.error && parentCheck.data?.credential_id) {
+          resolvedLinkedPreviousEventId = parentCheck.data.credential_id;
+        }
+      }
       const credentialId = payload.credentialId?.trim() || `CRED-${crypto.randomUUID().toUpperCase()}`;
       const { data: credential, error } = await supabase.from("credentials").insert({
         credential_id: credentialId, issuer_id: user.id,
@@ -621,8 +633,13 @@ export const apiService = {
         document_name: payload.documentName, document_size_bytes: payload.documentSizeBytes || null,
         pinata_cid: payload.pinataCid, document_hash: payload.documentHash,
         event_type: payload.eventType || "FINAL_CERTIFICATE",
-        linked_previous_event_id: payload.linkedPreviousEventId || null,
-        is_encrypted: payload.isEncrypted || false, metadata: payload.metadata || {}, status: "PENDING",
+        linked_previous_event_id: resolvedLinkedPreviousEventId,
+        is_encrypted: payload.isEncrypted || false,
+        metadata: {
+          ...(payload.metadata || {}),
+          ...(requestedLinkedId && !resolvedLinkedPreviousEventId ? { linkedPreviousEventId: requestedLinkedId } : {}),
+        },
+        status: "PENDING",
       }).select("*").single();
       if (error) throw new Error(error.message);
       let emailNotification: { sent: boolean; reason?: string } = { sent: false, reason: "No holder email provided." };
