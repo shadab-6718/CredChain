@@ -120,6 +120,19 @@ async function saveInstitution(data: {
   return { success: true, institution: mapInstitution(row) };
 }
 
+async function notifyCredentialIssued(credentialId: string): Promise<{ sent: boolean; reason?: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke("notify-credential-issued", { body: { credentialId } });
+    if (error) {
+      const details = await error.context?.json?.().catch(() => null);
+      return { sent: false, reason: details?.reason || "Email notification failed. Check the Supabase function configuration." };
+    }
+    return data || { sent: false, reason: "Email notification failed." };
+  } catch {
+    return { sent: false, reason: "Email notification failed." };
+  }
+}
+
 // Guard against Vercel/SPA serving index.html for unmatched API routes
 api.interceptors.response.use(
   (response) => {
@@ -335,6 +348,7 @@ const saveLocalCachedCredentials = (creds: Credential[]) => {
 };
 
 export const apiService = {
+  notifyCredentialIssued,
   // Auth
   getProfile: async (): Promise<{ profile: UserProfile }> => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -583,6 +597,40 @@ export const apiService = {
     isEncrypted?: boolean;
     metadata?: Record<string, any>;
   }): Promise<{ credential: Credential; blockchainTx: any; emailNotification?: any }> => {
+    if (import.meta.env.VITE_USE_LEGACY_API !== "true") {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) throw new Error("Sign in before issuing a credential.");
+      const { data: issuer, error: issuerError } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      if (issuerError) throw new Error(issuerError.message);
+      let holder: any = null;
+      if (payload.holderEmail) {
+        const result = await supabase.from("profiles").select("id, full_name, wallet_address, email")
+          .eq("email", payload.holderEmail.trim().toLowerCase()).maybeSingle();
+        if (result.error) throw new Error(result.error.message);
+        holder = result.data;
+      }
+      const credentialId = payload.credentialId?.trim() || `CRED-${crypto.randomUUID().toUpperCase()}`;
+      const { data: credential, error } = await supabase.from("credentials").insert({
+        credential_id: credentialId, issuer_id: user.id,
+        issuer_wallet: issuer.wallet_address || "", issuer_name: payload.issuerName || issuer.organization || issuer.full_name,
+        holder_id: holder?.id || null, holder_email: payload.holderEmail?.trim().toLowerCase() || null,
+        holder_wallet: payload.holderWallet || holder?.wallet_address || null,
+        holder_name: payload.holderName || holder?.full_name || payload.recipientName || "Holder",
+        recipient_name: payload.recipientName || payload.holderName || holder?.full_name || "Holder",
+        credential_type: payload.credentialType, title: payload.title, description: payload.description || null,
+        document_name: payload.documentName, document_size_bytes: payload.documentSizeBytes || null,
+        pinata_cid: payload.pinataCid, document_hash: payload.documentHash,
+        event_type: payload.eventType || "FINAL_CERTIFICATE",
+        linked_previous_event_id: payload.linkedPreviousEventId || null,
+        is_encrypted: payload.isEncrypted || false, metadata: payload.metadata || {}, status: "PENDING",
+      }).select("*").single();
+      if (error) throw new Error(error.message);
+      let emailNotification: { sent: boolean; reason?: string } = { sent: false, reason: "No holder email provided." };
+      if (credential.holder_email || holder?.email) {
+        emailNotification = await notifyCredentialIssued(credentialId);
+      }
+      return { credential: credential as Credential, blockchainTx: { txHash: "", isSimulated: true }, emailNotification };
+    }
     try {
       const res = await api.post("/credentials", payload);
       if (res.data && res.data.credential) return res.data;

@@ -27,6 +27,7 @@ export const IssueCredentialPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successResult, setSuccessResult] = useState<any>(null);
+  const [isRetryingEmail, setIsRetryingEmail] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const handleFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -508,8 +509,29 @@ export const IssueCredentialPage: React.FC = () => {
               <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Issuance Successful</h2>
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">
-              The cryptographic proof has been successfully anchored to Polygon Amoy and routed to the holder for formal acceptance into their digital wallet.
+              {successResult.blockchainTx?.txHash
+                ? "The credential has been issued for holder acceptance."
+                : "The credential has been saved for holder acceptance."}
             </p>
+
+            {successResult.emailNotification && (
+              <div className="mb-4 text-sm text-gray-700 dark:text-gray-300" role="status">
+                {successResult.emailNotification.sent
+                  ? "Holder notification sent."
+                  : `Email not sent. ${successResult.emailNotification.reason || ""}`}
+                {!successResult.emailNotification.sent && successResult.credential.holder_email && (
+                  <button type="button" disabled={isRetryingEmail} className="ml-3 underline text-teal-600"
+                    onClick={async () => {
+                      setIsRetryingEmail(true);
+                      const notification = await apiService.notifyCredentialIssued(successResult.credential.credential_id);
+                      setSuccessResult((previous: any) => ({ ...previous, emailNotification: notification }));
+                      setIsRetryingEmail(false);
+                    }}>
+                    {isRetryingEmail ? "Sending..." : "Retry email"}
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="space-y-4">
               <div>
@@ -535,15 +557,15 @@ export const IssueCredentialPage: React.FC = () => {
                 </span>
                 <div className="bg-white dark:bg-[#0e1a1d] border border-gray-200 dark:border-[#24393f] p-2.5 rounded-lg flex justify-between items-center group">
                   <span className="text-xs font-mono text-gray-800 dark:text-gray-200 truncate mr-2">
-                    {successResult.blockchainTx.txHash}
+                    {successResult.blockchainTx?.txHash || "Not anchored"}
                   </span>
-                  <button
+                  {successResult.blockchainTx?.txHash && <button
                     type="button"
                     onClick={() => navigator.clipboard.writeText(successResult.blockchainTx.txHash)}
                     className="text-gray-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
                   >
                     <span className="material-symbols-outlined text-sm">content_copy</span>
-                  </button>
+                  </button>}
                 </div>
               </div>
 

@@ -1,0 +1,2 @@
+[functions.notify-credential-issued]
+verify_jwt = false

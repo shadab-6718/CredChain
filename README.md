@@ -146,6 +146,28 @@ For an existing project with the institutions schema already applied, run
 institution onboarding or approval. The migration restricts administrative
 writes to the confirmed Supabase Auth account for the configured admin email.
 
+### Credential email notifications
+
+The `notify-credential-issued` Edge Function sends an SMTP notification after
+the credential is saved. It requires the `20261227_credential_email_notifications.sql`
+migration and the function deployment. Apply the migration in the Supabase SQL
+Editor, then deploy the function to the same Supabase project.
+
+Set the Edge Function secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+`SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, and `CLIENT_URL`. The SMTP values can be
+the same as those in `backend/.env`; keep them out of frontend variables and Git.
+`CLIENT_URL` should be the public frontend origin. For example, with the
+Supabase CLI linked to the project, run
+
+```sh
+supabase functions deploy notify-credential-issued
+```
+
+Redeploy the frontend after deploying the function. The issuance confirmation
+shows whether the notification was accepted by SMTP and offers a retry on failure.
+Previously issued credentials can be retried by their issuer through the function
+while they are pending. SMTP acceptance does not guarantee inbox delivery.
+
 ---
 
 ## 🧪 Live Demonstration Walkthrough
