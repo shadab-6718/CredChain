@@ -93,7 +93,7 @@ export const IssueCredentialPage: React.FC = () => {
 
       // 2. Broadcast on Polygon Amoy
       const issuerEntityName = organizationName.trim() || user?.organization || "ABC Institute of Technology";
-      const targetHolderName = holderName.trim() || "Rahul Kumar";
+      const targetHolderName = holderName.trim() || (holderEmail.trim() ? holderEmail.trim().split("@")[0] : "Holder");
       const result = await apiService.issueCredential({
         credentialType,
         title: `${credentialType} — ${targetHolderName}`,
@@ -305,7 +305,7 @@ export const IssueCredentialPage: React.FC = () => {
                   required
                   value={holderName}
                   onChange={(e) => setHolderName(e.target.value)}
-                  placeholder="e.g. Rahul Kumar"
+                  placeholder="e.g. Student Name"
                   className="w-full bg-white dark:bg-[#132024] border border-gray-300 dark:border-[#24393f] text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
                 />
               </div>
@@ -320,7 +320,7 @@ export const IssueCredentialPage: React.FC = () => {
                   id="holderEmail"
                   value={holderEmail}
                   onChange={(e) => setHolderEmail(e.target.value)}
-                  placeholder="e.g. rahul.kumar.demo@gmail.com"
+                  placeholder="e.g. student@university.edu"
                   className="w-full bg-white dark:bg-[#132024] border border-gray-300 dark:border-[#24393f] text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
                 />
               </div>

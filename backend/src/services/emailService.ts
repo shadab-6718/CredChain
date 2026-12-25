@@ -1,4 +1,6 @@
 import nodemailer from "nodemailer";
+import path from "path";
+import fs from "fs";
 import { ENV } from "../config/env";
 
 export interface CredentialEmailPayload {
@@ -49,18 +51,26 @@ export class EmailService {
       `CredChain`,
     ].join("\n");
 
+    const logoPath = path.resolve(__dirname, "../../../frontend/public/logo.svg");
+    const hasLogo = fs.existsSync(logoPath);
+    const logoSrc = hasLogo ? "cid:credchain-logo" : `${baseUrl}/logo.svg`;
+
     const html = `
-      <div style="font-family: Arial, sans-serif; color: #1a2224; line-height: 1.5; max-width: 560px;">
-        <p>Hello ${payload.holderName},</p>
+      <div style="font-family: Arial, sans-serif; color: #1a2224; line-height: 1.5; max-width: 560px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; background-color: #ffffff;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;">
+          <img src="${logoSrc}" alt="CredChain" width="32" height="32" style="display: block;" />
+          <span style="font-size: 18px; font-weight: bold; color: #004d40; letter-spacing: -0.3px;">Cred<span style="color: #00acc1;">Chain</span></span>
+        </div>
+        <p style="margin-top: 0;">Hello ${payload.holderName},</p>
         <p><strong>${payload.issuerName}</strong> has issued <strong>${payload.credentialTitle}</strong> (ID: <code>${payload.credentialId}</code>) to you on CredChain.</p>
         <p>Please log in to your Holder account to accept the credential:</p>
         <p style="margin: 20px 0;">
-          <a href="${holderLoginUrl}" style="background-color: #006a6a; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+          <a href="${holderLoginUrl}" style="background-color: #006a6a; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
             Log in to Holder Account
           </a>
         </p>
         <p style="font-size: 12px; color: #555;">Direct link: <a href="${holderLoginUrl}">${holderLoginUrl}</a></p>
-        <p>Regards,<br/>CredChain</p>
+        <p style="margin-bottom: 0;">Regards,<br/>CredChain</p>
       </div>
     `;
 
@@ -83,6 +93,17 @@ export class EmailService {
         subject,
         text,
         html,
+        ...(hasLogo
+          ? {
+              attachments: [
+                {
+                  filename: "credchain-logo.svg",
+                  path: logoPath,
+                  cid: "credchain-logo",
+                },
+              ],
+            }
+          : {}),
       });
       console.log(`[EmailService] Credential notification sent to ${payload.toEmail} (messageId: ${info.messageId})`);
       return {

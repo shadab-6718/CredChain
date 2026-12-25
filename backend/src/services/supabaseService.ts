@@ -19,28 +19,6 @@ export class SupabaseService {
           organization: "ABC University",
         },
       ],
-      [
-        "22222222-2222-2222-2222-222222222222",
-        {
-          id: "22222222-2222-2222-2222-222222222222",
-          full_name: "Rahul Kumar",
-          email: "rahul.kumar.demo@gmail.com",
-          role: "holder",
-          wallet_address: "0x9965507D1a55bcC2695C58ba16FB37d819B0A4df",
-          organization: "Student / Alumnus",
-        },
-      ],
-      [
-        "33333333-3333-3333-3333-333333333333",
-        {
-          id: "33333333-3333-3333-3333-333333333333",
-          full_name: "XYZ Global Bank HR & Verifications",
-          email: "verifications@xyz-bank.com",
-          role: "verifier",
-          wallet_address: "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
-          organization: "XYZ Bank",
-        },
-      ],
     ]),
     institutions: new Map<string, any>([
       [
@@ -186,69 +164,7 @@ export class SupabaseService {
           metadata: { cgpa: "9.4", major: "Computer Science & Engineering", graduation_year: 2026 },
         },
       ],
-      // 4. Land Milestone 1: Cadastral Survey & Demarcation
-      [
-        "LAND-MS-001",
-        {
-          id: "c-land-ms1",
-          credential_id: "LAND-MS-001",
-          holder_id: "22222222-2222-2222-2222-222222222222",
-          holder_wallet: "0x9965507D1a55bcC2695C58ba16FB37d819B0A4df",
-          holder_name: "Rahul Kumar",
-          recipient_name: "Rahul Kumar",
-          issuer_id: "11111111-1111-1111-1111-111111111111",
-          issuer_wallet: "0x71C80F25A0B2C79b8aE133F2e41a94371fa7D619",
-          issuer_name: "Directorate of Land Records & Surveys",
-          credential_type: "Cadastral Survey & Demarcation",
-          event_type: "MILESTONE",
-          linked_previous_event_id: null,
-          title: "Cadastral Survey & Geodetic Boundary Demarcation - Plot 402 Sector 14",
-          description: "Official survey benchmark coordinates and clear encumbrance certificate",
-          document_name: "cadastral_survey_plot402.pdf",
-          document_size_bytes: 142000,
-          pinata_cid: "QmCadastralSurveyPlot402DemarcationCID",
-          document_hash: "0x6666b3a2416d84f29a0614ebbb13970b8a32b69cb84a696ee103e33f37bcf6666",
-          blockchain_tx_hash: "0x33c9f4561280be3e9d892305882319ef121111fdbccaa192801456199be93333",
-          blockchain_network: "Polygon Amoy",
-          contract_address: "0x1234567890123456789012345678901234567890",
-          issued_at: new Date(Date.now() - 120 * 86400000).toISOString(),
-          status: "ACTIVE",
-          is_encrypted: true,
-          metadata: { survey_no: "SV-402-B", coordinates: "28.5355 N, 77.3910 E" },
-        },
-      ],
-      // 5. Land Final Title Deed (Linked to LAND-MS-001)
-      [
-        "LAND-2026-088",
-        {
-          id: "c2222222-2222-2222-2222-222222222222",
-          credential_id: "LAND-2026-088",
-          holder_id: "22222222-2222-2222-2222-222222222222",
-          holder_wallet: "0x9965507D1a55bcC2695C58ba16FB37d819B0A4df",
-          holder_name: "Rahul Kumar",
-          recipient_name: "Rahul Kumar",
-          issuer_id: "11111111-1111-1111-1111-111111111111",
-          issuer_wallet: "0x71C80F25A0B2C79b8aE133F2e41a94371fa7D619",
-          issuer_name: "Directorate of Land Records & Surveys",
-          credential_type: "Land Title Deed",
-          event_type: "FINAL_CERTIFICATE",
-          linked_previous_event_id: "LAND-MS-001",
-          title: "Residential Property Deed - Plot 402 Sector 14",
-          description: "Certified non-encumbered freehold residential land title",
-          document_name: "land_deed_plot402.pdf",
-          document_size_bytes: 189400,
-          pinata_cid: "QmZ4tDuvesekSs4qM5ZBKpXiZGun7S2CYtEZRB3DYXkjGx",
-          document_hash: "0x7c92b3a2416d84f29a0614ebbb13970b8a32b69cb84a696ee103e33f37bcf7b2",
-          blockchain_tx_hash: "0x41c9f4561280be3e9d892305882319ef121111fdbccaa192801456199be90234",
-          blockchain_network: "Polygon Amoy",
-          contract_address: "0x1234567890123456789012345678901234567890",
-          issued_at: new Date(Date.now() - 40 * 86400000).toISOString(),
-          status: "ACTIVE",
-          is_encrypted: false,
-          metadata: { plot_number: "402", area_sqft: "2400", zone: "Residential" },
-        },
-      ],
-      // 6. SIH Differentiator Demo Fail Case: Forged Certificate (PRD Section 12)
+      // 4. SIH Differentiator Demo Fail Case: Forged Certificate (PRD Section 12)
       [
         "BTECH-2026-FORGED",
         {
@@ -508,15 +424,25 @@ export class SupabaseService {
   }
 
   public static async getAllHolders() {
+    const isDemoEmail = (email?: string) =>
+      !!email &&
+      ["rahul.kumar.demo@gmail.com", "rahul.kumar.google@gmail.com"].includes(
+        email.trim().toLowerCase()
+      );
+
     const client = this.getAdminClient();
     if (client) {
       const { data, error } = await client
         .from("profiles")
         .select("id, full_name, email, role, organization, wallet_address")
         .eq("role", "holder");
-      if (!error && data && data.length > 0) return data;
+      if (!error && data && data.length > 0) {
+        return data.filter((h: any) => !isDemoEmail(h.email));
+      }
     }
-    return Array.from(this.memoryStore.profiles.values()).filter((p) => p.role === "holder");
+    return Array.from(this.memoryStore.profiles.values()).filter(
+      (p) => p.role === "holder" && !isDemoEmail(p.email)
+    );
   }
 
   public static async findHolder(criteria: { id?: string; email?: string; name?: string; wallet?: string }) {

@@ -174,26 +174,10 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
           )}
 
           {/* ============================================================ */}
-          {/* OPTION 1: LIVE GOOGLE OAUTH 2.0 */}
+          {/* GOOGLE OAUTH 2.0 SIGN IN */}
           {/* ============================================================ */}
           <div className="border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 rounded-xl p-4 transition-all">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-sm">lock</span>
-                Option 1: Google OAuth 2.0 (Live Redirect)
-              </span>
-              <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                  isLiveSupabase
-                    ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
-                    : "bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800"
-                }`}
-              >
-                {isLiveSupabase ? "Supabase URL Connected" : "Supabase Config Needed"}
-              </span>
-            </div>
-
-            <p className="text-xs text-gray-600 dark:text-gray-300 mb-3 leading-relaxed">
+            <p className="text-xs text-gray-600 dark:text-gray-300 mb-3 leading-relaxed text-center">
               Redirects your browser to Google Cloud Accounts to select your real Google profile.
             </p>
 

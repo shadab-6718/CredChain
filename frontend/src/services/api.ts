@@ -511,11 +511,15 @@ export const apiService = {
     linkedPreviousEventId?: string;
     isEncrypted?: boolean;
     metadata?: Record<string, any>;
-  }): Promise<{ credential: Credential; blockchainTx: any }> => {
+  }): Promise<{ credential: Credential; blockchainTx: any; emailNotification?: any }> => {
     try {
       const res = await api.post("/credentials", payload);
       if (res.data && res.data.credential) return res.data;
-    } catch {}
+    } catch (err: any) {
+      if (err?.response?.status) {
+        throw err;
+      }
+    }
 
     const credId = payload.credentialId?.trim() || `CRED-2026-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
     const txHash = `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join("")}`;
@@ -523,10 +527,10 @@ export const apiService = {
     const newCred: Credential = {
       id: credId,
       credential_id: credId,
-      holder_id: payload.holderId || "22222222-2222-2222-2222-222222222222",
-      holder_wallet: payload.holderWallet || "0x9965507D1a55bcC2695C58ba16FB37d819B0A4df",
-      holder_name: payload.holderName || payload.recipientName || "Rahul Kumar",
-      recipient_name: payload.recipientName || payload.holderName || "Rahul Kumar",
+      holder_id: payload.holderId || "",
+      holder_wallet: payload.holderWallet || "",
+      holder_name: payload.holderName || payload.recipientName || (payload.holderEmail ? payload.holderEmail.split("@")[0] : "Holder"),
+      recipient_name: payload.recipientName || payload.holderName || (payload.holderEmail ? payload.holderEmail.split("@")[0] : "Holder"),
       issuer_id: "11111111-1111-1111-1111-111111111111",
       issuer_wallet: "0x71C80F25A0B2C79b8aE133F2e41a94371fa7D619",
       issuer_name: payload.issuerName || payload.organizationName || "ABC Institute of Technology",
