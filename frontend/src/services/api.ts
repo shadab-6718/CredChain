@@ -696,7 +696,36 @@ export const apiService = {
   },
 
   listCredentials: async (): Promise<{ credentials: Credential[] }> => {
-    // 1. Try real backend API
+    if (import.meta.env.VITE_USE_LEGACY_API !== "true") {
+      const { data: { session } } = await supabase.auth.getSession();
+      let query = supabase
+        .from("credentials")
+        .select("*")
+        .order("issued_at", { ascending: false });
+
+      if (session?.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", session.user.id)
+          .maybeSingle();
+        const role = profile?.role || session.user.user_metadata?.role;
+        const email = (session.user.email || "").toLowerCase();
+        if (role === "issuer") {
+          query = query.eq("issuer_id", session.user.id);
+        } else if (role === "holder") {
+          query = email
+            ? query.or(`holder_id.eq.${session.user.id},holder_email.eq.${email}`)
+            : query.eq("holder_id", session.user.id);
+        }
+      }
+
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      return { credentials: (data || []) as Credential[] };
+    }
+
+    // 1. Try legacy backend API
     try {
       const res = await api.get("/credentials");
       if (res.data && Array.isArray(res.data.credentials)) {
@@ -711,21 +740,12 @@ export const apiService = {
         .select("*")
         .order("issued_at", { ascending: false });
 
-      if (!error && data && data.length > 0) {
-        const local = getLocalCachedCredentials();
-        const dbIds = new Set(data.map((c: any) => c.credential_id));
-        const combined = [...local.filter((c) => !dbIds.has(c.credential_id)), ...data];
-        return { credentials: combined as Credential[] };
+      if (!error && data) {
+        return { credentials: data as Credential[] };
       }
     } catch {}
 
-    // 3. Local Cache & Standard Defaults
-    const local = getLocalCachedCredentials();
-    const map = new Map<string, Credential>();
-    DEFAULT_CREDENTIALS.forEach((c) => map.set(c.credential_id, c));
-    local.forEach((c) => map.set(c.credential_id, c));
-
-    return { credentials: Array.from(map.values()) };
+    return { credentials: [] };
   },
 
   getCredential: async (credentialId: string): Promise<{ credential: Credential }> => {
@@ -934,13 +954,17 @@ export const apiService = {
     }
 
     const { data: { session } } = await supabase.auth.getSession();
-    const { data: credRow } = await supabase
+    const { data: credRow, error: credLookupErr } = await supabase
       .from("credentials")
-      .select("holder_id")
+      .select("credential_id, holder_id")
       .eq("credential_id", credentialId)
       .maybeSingle();
 
-    const holderId = session?.user?.id || credRow?.holder_id;
+    if (credLookupErr || !credRow) {
+      throw new Error("This credential is not in the live database. Please refresh your wallet and select a live credential.");
+    }
+
+    const holderId = session?.user?.id || credRow.holder_id;
     if (!holderId) throw new Error("Sign in as the credential holder to grant access.");
 
     let resolvedVerifierId: string | null = verifierId && /^[0-9a-f-]{36}$/i.test(verifierId) ? verifierId : null;
