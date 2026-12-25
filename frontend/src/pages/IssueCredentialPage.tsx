@@ -12,8 +12,6 @@ export const IssueCredentialPage: React.FC = () => {
 
   const [credentialType, setCredentialType] = useState("Degree Certificate");
   const [organizationName, setOrganizationName] = useState(user?.organization || "ABC Institute of Technology");
-  const [holdersList] = useState<any[]>([]);
-  const [selectedHolderId, setSelectedHolderId] = useState<string>("custom");
   const [holderName, setHolderName] = useState("");
   const [holderEmail, setHolderEmail] = useState("");
   const [holderWallet, setHolderWallet] = useState("");
@@ -30,22 +28,6 @@ export const IssueCredentialPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState("");
   const [successResult, setSuccessResult] = useState<any>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-
-  const handleHolderSelection = (val: string) => {
-    setSelectedHolderId(val);
-    if (val === "custom") {
-      setHolderName("");
-      setHolderEmail("");
-      setHolderWallet("");
-    } else {
-      const found = holdersList.find((h: any) => h.id === val);
-      if (found) {
-        setHolderName(found.full_name || "");
-        setHolderEmail(found.email || "");
-        setHolderWallet(found.wallet_address || "");
-      }
-    }
-  };
 
   const handleFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -93,7 +75,6 @@ export const IssueCredentialPage: React.FC = () => {
         documentSizeBytes: selectedFile?.size || 245100,
         pinataCid: uploadRes.pinataCid,
         documentHash: uploadRes.documentHash,
-        holderId: selectedHolderId !== "custom" ? selectedHolderId : undefined,
         holderEmail: holderEmail.trim() || undefined,
         holderWallet: holderWallet.trim() || undefined,
         holderName: targetHolderName,
@@ -104,7 +85,6 @@ export const IssueCredentialPage: React.FC = () => {
         linkedPreviousEventId: linkedPreviousEventId.trim() || undefined,
         isEncrypted,
         metadata: {
-          holderId: selectedHolderId !== "custom" ? selectedHolderId : undefined,
           holderEmail: holderEmail.trim() || undefined,
           holderName: targetHolderName,
           recipientName: targetHolderName,
@@ -264,25 +244,6 @@ export const IssueCredentialPage: React.FC = () => {
               <span className="text-[10px] uppercase font-mono tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-500/30">
                 Direct Vault Routing
               </span>
-            </div>
-
-            {/* Holder Account Dropdown */}
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                Select Registered Holder
-              </label>
-              <select
-                value={selectedHolderId}
-                onChange={(e) => handleHolderSelection(e.target.value)}
-                className="w-full bg-white dark:bg-[#132024] border border-gray-300 dark:border-[#24393f] text-gray-900 dark:text-gray-100 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
-              >
-                {holdersList.map((h: any) => (
-                  <option key={h.id} value={h.id}>
-                    {h.full_name} ({h.email || "No email"}) — {h.organization || "Holder"}
-                  </option>
-                ))}
-                <option value="custom">✏️ Custom Holder / Direct Recipient Email</option>
-              </select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
