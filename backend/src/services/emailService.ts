@@ -61,23 +61,39 @@ export class EmailService {
     const hasLogo = fs.existsSync(logoPath);
     const logoSrc = hasLogo ? "cid:credchain-logo" : `${baseUrl}/credchain-email-logo.png`;
 
+    const supportEmail = ENV.SMTP_USER || ENV.SMTP_FROM;
     const html = `
-      <div style="font-family: Arial, sans-serif; color: #1a2224; line-height: 1.5; max-width: 560px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; background-color: #ffffff;">
-        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;">
-          <img src="${escapeHtml(logoSrc)}" alt="" width="32" height="32" style="vertical-align:middle;" />
-          <span style="font-size: 18px; font-weight: bold; color: #004d40; letter-spacing: -0.3px;">Cred<span style="color: #00acc1;">Chain</span></span>
+      <div style="margin:0;padding:24px 12px;background:#f4f7f8;font-family:Arial,Helvetica,sans-serif;color:#17242a">
+        <div style="max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #d9e2ea;border-radius:12px;overflow:hidden">
+          <div style="background:#0d3338;padding:22px 28px;border-bottom:4px solid #0d9488">
+            <div style="margin-bottom:14px">
+              <img src="${escapeHtml(logoSrc)}" alt="CredChain" width="28" height="28" style="vertical-align:middle;border-radius:6px">
+              <strong style="font-size:20px;color:#ffffff;vertical-align:middle;margin-left:8px">CredChain</strong>
+            </div>
+            <div style="font-size:11px;letter-spacing:2px;font-weight:bold;color:#99f6e4;text-transform:uppercase">CREDENTIAL ISSUED</div>
+          </div>
+          <div style="padding:28px">
+            <p style="margin:0 0 10px;font-size:15px;color:#475569">Hi ${escapeHtml(payload.holderName)},</p>
+            <h1 style="margin:0 0 14px;font-size:26px;line-height:1.25;color:#0f172a">Your credential is ready</h1>
+            ${payload.isTest ? '<p style="margin:0 0 12px;font-size:12px;color:#b45309;font-weight:bold">MOCK TEST NOTIFICATION — Fictional credential details</p>' : ""}
+            <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#334155">
+              A credential has been issued to you. Sign in to CredChain to review and accept it into your wallet.
+            </p>
+            <div style="background:#eef8f5;border:1px solid #c5e7dc;border-radius:10px;padding:18px 20px;margin-bottom:24px">
+              <div style="font-size:11px;letter-spacing:1.4px;font-weight:bold;color:#0d6e5d;text-transform:uppercase;margin-bottom:6px">CREDENTIAL</div>
+              <div style="font-size:18px;font-weight:bold;color:#0f172a;margin-bottom:4px">${escapeHtml(payload.credentialTitle)}</div>
+              <div style="font-size:14px;color:#475569">Issued by ${escapeHtml(payload.issuerName)} &bull; ID: ${escapeHtml(payload.credentialId)}</div>
+            </div>
+            <p style="margin:0 0 18px">
+              <a href="${escapeHtml(holderLoginUrl)}" style="display:inline-block;background:#0d6e5d;color:#ffffff;padding:13px 24px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:15px">Sign in &amp; accept</a>
+            </p>
+            <p style="margin:0;font-size:13px;color:#64748b">You can review the credential before accepting it.</p>
+          </div>
+          <div style="padding:18px 28px;border-top:1px solid #e2e8f0;background:#fafbfc;font-size:12px;line-height:1.6;color:#64748b">
+            <strong style="color:#334155">CredChain &middot; Credential security</strong><br>
+            If you weren&#39;t expecting this email, you can ignore it. For help, contact <a href="mailto:${escapeHtml(supportEmail)}" style="color:#0d6e5d">${escapeHtml(supportEmail)}</a>.
+          </div>
         </div>
-        <p style="margin-top: 0;">Hello ${escapeHtml(payload.holderName)},</p>
-        ${payload.isTest ? '<p><strong>Test notification with fictional credential details.</strong></p>' : ''}
-        <p><strong>${escapeHtml(payload.issuerName)}</strong> has issued <strong>${escapeHtml(payload.credentialTitle)}</strong> (ID: <code>${escapeHtml(payload.credentialId)}</code>) to you on CredChain.</p>
-        <p>Please log in to your Holder account to accept the credential:</p>
-        <p style="margin: 20px 0;">
-          <a href="${holderLoginUrl}" style="background-color: #006a6a; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
-            Log in to Holder Account
-          </a>
-        </p>
-        <p style="font-size: 12px; color: #555;">Direct link: <a href="${holderLoginUrl}">${holderLoginUrl}</a></p>
-        <p style="margin-bottom: 0;">Regards,<br/>CredChain</p>
       </div>
     `;
 
