@@ -72,20 +72,42 @@ Deno.serve(async (req) => {
       auth: { user: smtpUser, pass: smtpPass },
       connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000,
     });
+    const supportEmail = Deno.env.get("SMTP_USER") || from;
     await transport.sendMail({
       from, to: recipient,
-      subject: `Credential Issued by ${String(cred.issuer_name).replace(/[\r\n]/g, " ")} — CredChain`,
-      text: `Hello ${holderName},\n\n${cred.issuer_name} has issued ${cred.title} (ID: ${credentialId}) to you on CredChain.\n\nLog in to accept the credential:\n${holderUrl}\n\nRegards,\nCredChain`,
-      html: `<div style="font-family:Arial,sans-serif;color:#17242a;line-height:1.5;max-width:560px;border:1px solid #d9e2ea;border-radius:10px;padding:24px;background:#fff">
-        <div style="border-bottom:1px solid #d9e2ea;padding-bottom:16px;margin-bottom:22px">
-          <img src="cid:credchain-logo" alt="" width="32" height="32" style="vertical-align:middle"> <strong style="font-size:22px;color:#004d40;vertical-align:middle">Cred<span style="color:#00acc1">Chain</span></strong>
+      subject: `Your credential is ready — ${String(cred.issuer_name).replace(/[\r\n]/g, " ")} | CredChain`,
+      text: `Hi ${holderName},\n\nYour credential is ready.\n\nA credential has been issued to you by ${cred.issuer_name}: ${cred.title} (ID: ${credentialId}).\n\nSign in & accept:\n${holderUrl}\n\nYou can review the credential before accepting it.\n\nCredChain · Credential security`,
+      html: `<div style="margin:0;padding:24px 12px;background:#f4f7f8;font-family:Arial,Helvetica,sans-serif;color:#17242a">
+        <div style="max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #d9e2ea;border-radius:12px;overflow:hidden">
+          <div style="background:#0d3338;padding:22px 28px;border-bottom:4px solid #0d9488">
+            <div style="margin-bottom:14px">
+              <img src="cid:credchain-logo" alt="CredChain" width="28" height="28" style="vertical-align:middle;border-radius:6px">
+              <strong style="font-size:20px;color:#ffffff;vertical-align:middle;margin-left:8px">CredChain</strong>
+            </div>
+            <div style="font-size:11px;letter-spacing:2px;font-weight:bold;color:#99f6e4;text-transform:uppercase">CREDENTIAL ISSUED</div>
+          </div>
+          <div style="padding:28px">
+            <p style="margin:0 0 10px;font-size:15px;color:#475569">Hi ${escapeHtml(holderName)},</p>
+            <h1 style="margin:0 0 14px;font-size:26px;line-height:1.25;color:#0f172a">Your credential is ready</h1>
+            <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#334155">
+              A credential has been issued to you. Sign in to CredChain to review and accept it into your wallet.
+            </p>
+            <div style="background:#eef8f5;border:1px solid #c5e7dc;border-radius:10px;padding:18px 20px;margin-bottom:24px">
+              <div style="font-size:11px;letter-spacing:1.4px;font-weight:bold;color:#0d6e5d;text-transform:uppercase;margin-bottom:6px">CREDENTIAL</div>
+              <div style="font-size:18px;font-weight:bold;color:#0f172a;margin-bottom:4px">${escapeHtml(cred.title)}</div>
+              <div style="font-size:14px;color:#475569">Issued by ${escapeHtml(cred.issuer_name)} &bull; ID: ${escapeHtml(credentialId)}</div>
+            </div>
+            <p style="margin:0 0 18px">
+              <a href="${escapeHtml(holderUrl)}" style="display:inline-block;background:#0d6e5d;color:#ffffff;padding:13px 24px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:15px">Sign in &amp; accept</a>
+            </p>
+            <p style="margin:0;font-size:13px;color:#64748b">You can review the credential before accepting it.</p>
+          </div>
+          <div style="padding:18px 28px;border-top:1px solid #e2e8f0;background:#fafbfc;font-size:12px;line-height:1.6;color:#64748b">
+            <strong style="color:#334155">CredChain &middot; Credential security</strong><br>
+            If you weren&#39;t expecting this email, you can ignore it. For help, contact <a href="mailto:${escapeHtml(supportEmail)}" style="color:#0d6e5d">${escapeHtml(supportEmail)}</a>.
+          </div>
         </div>
-        <p>Hello ${escapeHtml(holderName)},</p>
-        <p><strong>${escapeHtml(cred.issuer_name)}</strong> has issued <strong>${escapeHtml(cred.title)}</strong> (ID: ${escapeHtml(credentialId)}) to you on CredChain.</p>
-        <p>Please log in to your Holder account to accept the credential:</p>
-        <p style="margin:22px 0"><a href="${escapeHtml(holderUrl)}" style="display:inline-block;background:#006a6a;color:#fff;padding:12px 20px;border-radius:7px;text-decoration:none;font-weight:bold">Log in to Holder Account</a></p>
-        <p style="font-size:13px">Direct link: <a href="${escapeHtml(holderUrl)}">${escapeHtml(holderUrl)}</a></p>
-        <p>Regards,<br>CredChain</p></div>`,
+      </div>`,
       attachments: [{ filename: "credchain-logo.png", content: logoBase64, encoding: "base64", contentType: "image/png", cid: "credchain-logo" }],
     });
   } catch {

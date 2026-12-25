@@ -119,26 +119,58 @@ Deno.serve(async (req) => {
 
     const holderName = cred.holder_name || "Holder";
     const reviewUrl = `${clientUrl}/access-requests`;
+    const supportEmail = Deno.env.get("SMTP_USER") || from;
 
     try {
       await transport.sendMail({
         from,
         to: holderEmail,
-        subject: `Verification Access Requested by ${verifierName.replace(/[\r\n]/g, " ")} — CredChain`,
-        text: `Hello ${holderName},\n\n${verifierName}${verifierEmail ? ` (${verifierEmail})` : ""} is requesting ${durationHours}-hour access to verify your credential "${cred.title}" (ID: ${credentialId}).\nPurpose: ${purpose}\n\nReview and grant access here:\n${reviewUrl}\n\nRegards,\nCredChain`,
-        html: `<div style="font-family:Arial,sans-serif;color:#17242a;line-height:1.5;max-width:560px;border:1px solid #d9e2ea;border-radius:10px;padding:24px;background:#fff">
-          <div style="border-bottom:1px solid #d9e2ea;padding-bottom:16px;margin-bottom:22px">
-            <img src="cid:credchain-logo" alt="" width="32" height="32" style="vertical-align:middle"> <strong style="font-size:22px;color:#004d40;vertical-align:middle">Cred<span style="color:#00acc1">Chain</span></strong>
+        subject: `Review an access request from ${verifierName.replace(/[\r\n]/g, " ")} — CredChain`,
+        text: `Hi ${holderName},\n\nReview an access request.\n\n${verifierName}${verifierEmail ? ` (${verifierEmail})` : ""} wants to check your credential "${cred.title}" (ID: ${credentialId}).\nRequested access: ${durationHours}-hour verification (${purpose}).\n\nReview & grant access:\n${reviewUrl}\n\nYou control who can access your credential.\n\nCredChain · Credential security`,
+        html: `<div style="margin:0;padding:24px 12px;background:#f4f4f8;font-family:Arial,Helvetica,sans-serif;color:#17242a">
+          <div style="max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
+            <div style="padding:20px 28px 16px;background:#ffffff">
+              <div style="margin-bottom:8px">
+                <img src="cid:credchain-logo" alt="CredChain" width="26" height="26" style="vertical-align:middle;border-radius:6px">
+                <strong style="font-size:20px;color:#172448;vertical-align:middle;margin-left:8px">CredChain</strong>
+              </div>
+              <div style="font-size:11px;letter-spacing:2px;font-weight:bold;color:#4f4678;text-transform:uppercase">HOLDER NOTIFICATIONS</div>
+            </div>
+            <div style="background:#5b32b4;padding:11px 28px;color:#ffffff;font-size:12px;letter-spacing:1.8px;font-weight:bold;text-transform:uppercase">
+              &#9670;&nbsp;&nbsp;PERMISSION REQUEST
+            </div>
+            <div style="padding:28px">
+              <p style="margin:0 0 10px;font-size:15px;color:#475569">Hi ${escapeHtml(holderName)},</p>
+              <h1 style="margin:0 0 14px;font-size:26px;line-height:1.25;color:#172448">Review an access request</h1>
+              <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#334155">
+                A verifier wants to check your credential. Review the request and choose how to manage access in CredChain.
+              </p>
+              <div style="background:#f6f4ff;border:1px solid #e2dcf8;border-radius:10px;overflow:hidden;margin-bottom:24px">
+                <div style="padding:16px 20px;border-bottom:1px solid #e2dcf8">
+                  <div style="font-size:11px;letter-spacing:1.4px;font-weight:bold;color:#5b32b4;text-transform:uppercase;margin-bottom:5px">REQUESTED BY</div>
+                  <div style="font-size:17px;font-weight:bold;color:#0f172a">${escapeHtml(verifierName)}</div>
+                  ${verifierEmail ? `<div style="font-size:13px;color:#475569;margin-top:2px">${escapeHtml(verifierEmail)}</div>` : ""}
+                </div>
+                <div style="padding:16px 20px">
+                  <div style="font-size:11px;letter-spacing:1.4px;font-weight:bold;color:#5b32b4;text-transform:uppercase;margin-bottom:5px">CREDENTIAL</div>
+                  <div style="font-size:17px;font-weight:bold;color:#0f172a;margin-bottom:4px">${escapeHtml(cred.title)}</div>
+                  <div style="font-size:14px;color:#475569">Requested access: ${escapeHtml(durationHours)}-hour verification (${escapeHtml(purpose)})</div>
+                </div>
+              </div>
+              <p style="margin:0 0 18px">
+                <a href="${escapeHtml(reviewUrl)}" style="display:inline-block;background:#5b32b4;color:#ffffff;padding:13px 24px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:15px">Review &amp; grant access</a>
+              </p>
+              <p style="margin:0 0 12px;font-size:14px;color:#475569">
+                Need to withdraw existing access? <a href="${escapeHtml(reviewUrl)}" style="color:#5b32b4;font-weight:bold">Review &amp; revoke access</a>.
+              </p>
+              <p style="margin:0;font-size:13px;color:#64748b">You control who can access your credential.</p>
+            </div>
+            <div style="padding:18px 28px;border-top:1px solid #e2e8f0;background:#fafbfc;font-size:12px;line-height:1.6;color:#64748b">
+              <strong style="color:#334155">CredChain &middot; Credential security</strong><br>
+              If you weren&#39;t expecting this email, you can ignore it. For help, contact <a href="mailto:${escapeHtml(supportEmail)}" style="color:#5b32b4">${escapeHtml(supportEmail)}</a>.
+            </div>
           </div>
-          <p>Hello ${escapeHtml(holderName)},</p>
-          <p><strong>${escapeHtml(verifierName)}</strong>${verifierEmail ? ` (${escapeHtml(verifierEmail)})` : ""} has requested <strong>${escapeHtml(durationHours)}-hour access</strong> to verify your credential:</p>
-          <p style="background:#f5f8fa;border:1px solid #d9e2ea;border-radius:6px;padding:12px">
-            <strong>${escapeHtml(cred.title)}</strong><br>
-            <span style="font-size:13px;color:#4f6470">ID: ${escapeHtml(credentialId)} &bull; Purpose: ${escapeHtml(purpose)}</span>
-          </p>
-          <p style="margin:22px 0"><a href="${escapeHtml(reviewUrl)}" style="display:inline-block;background:#006a6a;color:#fff;padding:12px 20px;border-radius:7px;text-decoration:none;font-weight:bold">Review &amp; Grant Access</a></p>
-          <p style="font-size:13px">Direct link: <a href="${escapeHtml(reviewUrl)}">${escapeHtml(reviewUrl)}</a></p>
-          <p>Regards,<br>CredChain</p></div>`,
+        </div>`,
         attachments: [{ filename: "credchain-logo.png", content: logoBase64, encoding: "base64", contentType: "image/png", cid: "credchain-logo" }],
       });
       return reply({ sent: true });
@@ -164,25 +196,44 @@ Deno.serve(async (req) => {
   }
 
   const verifyUrl = `${clientUrl}/verify/${encodeURIComponent(credentialId)}`;
+  const supportEmail = Deno.env.get("SMTP_USER") || from;
   try {
     await transport.sendMail({
       from,
       to: verifierEmail,
-      subject: `Access Granted to Verify ${String(cred.title).replace(/[\r\n]/g, " ")} — CredChain`,
-      text: `Hello ${verifierName},\n\n${cred.holder_name || "The credential holder"} has granted you ${durationHours}-hour access to verify "${cred.title}" (ID: ${credentialId}).\n\nVerify the credential here:\n${verifyUrl}\n\nRegards,\nCredChain`,
-      html: `<div style="font-family:Arial,sans-serif;color:#17242a;line-height:1.5;max-width:560px;border:1px solid #d9e2ea;border-radius:10px;padding:24px;background:#fff">
-        <div style="border-bottom:1px solid #d9e2ea;padding-bottom:16px;margin-bottom:22px">
-          <img src="cid:credchain-logo" alt="" width="32" height="32" style="vertical-align:middle"> <strong style="font-size:22px;color:#004d40;vertical-align:middle">Cred<span style="color:#00acc1">Chain</span></strong>
+      subject: `Access granted to verify ${String(cred.title).replace(/[\r\n]/g, " ")} — CredChain`,
+      text: `Hi ${verifierName},\n\n${cred.holder_name || "The credential holder"} has granted you ${durationHours}-hour access to verify "${cred.title}" (ID: ${credentialId}).\n\nVerify credential now:\n${verifyUrl}\n\nCredChain · Credential security`,
+      html: `<div style="margin:0;padding:24px 12px;background:#f4f7f8;font-family:Arial,Helvetica,sans-serif;color:#17242a">
+        <div style="max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #d9e2ea;border-radius:12px;overflow:hidden">
+          <div style="background:#0d3338;padding:22px 28px;border-bottom:4px solid #0d9488">
+            <div style="margin-bottom:14px">
+              <img src="cid:credchain-logo" alt="CredChain" width="28" height="28" style="vertical-align:middle;border-radius:6px">
+              <strong style="font-size:20px;color:#ffffff;vertical-align:middle;margin-left:8px">CredChain</strong>
+            </div>
+            <div style="font-size:11px;letter-spacing:2px;font-weight:bold;color:#99f6e4;text-transform:uppercase">ACCESS GRANTED</div>
+          </div>
+          <div style="padding:28px">
+            <p style="margin:0 0 10px;font-size:15px;color:#475569">Hi ${escapeHtml(verifierName)},</p>
+            <h1 style="margin:0 0 14px;font-size:26px;line-height:1.25;color:#0f172a">Verification access granted</h1>
+            <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#334155">
+              <strong>${escapeHtml(cred.holder_name || "The credential holder")}</strong> has granted you <strong>${escapeHtml(durationHours)}-hour access</strong> to verify this credential.
+            </p>
+            <div style="background:#eef8f5;border:1px solid #c5e7dc;border-radius:10px;padding:18px 20px;margin-bottom:24px">
+              <div style="font-size:11px;letter-spacing:1.4px;font-weight:bold;color:#0d6e5d;text-transform:uppercase;margin-bottom:6px">CREDENTIAL</div>
+              <div style="font-size:18px;font-weight:bold;color:#0f172a;margin-bottom:4px">${escapeHtml(cred.title)}</div>
+              <div style="font-size:14px;color:#475569">ID: ${escapeHtml(credentialId)} &bull; Expires in ${escapeHtml(durationHours)} hours</div>
+            </div>
+            <p style="margin:0 0 18px">
+              <a href="${escapeHtml(verifyUrl)}" style="display:inline-block;background:#0d6e5d;color:#ffffff;padding:13px 24px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:15px">Verify credential now</a>
+            </p>
+            <p style="margin:0;font-size:13px;color:#64748b">This time-boxed permission can be revoked by the holder at any time.</p>
+          </div>
+          <div style="padding:18px 28px;border-top:1px solid #e2e8f0;background:#fafbfc;font-size:12px;line-height:1.6;color:#64748b">
+            <strong style="color:#334155">CredChain &middot; Credential security</strong><br>
+            If you weren&#39;t expecting this email, you can ignore it. For help, contact <a href="mailto:${escapeHtml(supportEmail)}" style="color:#0d6e5d">${escapeHtml(supportEmail)}</a>.
+          </div>
         </div>
-        <p>Hello ${escapeHtml(verifierName)},</p>
-        <p><strong>${escapeHtml(cred.holder_name || "The credential holder")}</strong> has granted you <strong>${escapeHtml(durationHours)}-hour access</strong> to verify:</p>
-        <p style="background:#f5f8fa;border:1px solid #d9e2ea;border-radius:6px;padding:12px">
-          <strong>${escapeHtml(cred.title)}</strong><br>
-          <span style="font-size:13px;color:#4f6470">ID: ${escapeHtml(credentialId)}</span>
-        </p>
-        <p style="margin:22px 0"><a href="${escapeHtml(verifyUrl)}" style="display:inline-block;background:#006a6a;color:#fff;padding:12px 20px;border-radius:7px;text-decoration:none;font-weight:bold">Verify Credential Now</a></p>
-        <p style="font-size:13px">Direct link: <a href="${escapeHtml(verifyUrl)}">${escapeHtml(verifyUrl)}</a></p>
-        <p>Regards,<br>CredChain</p></div>`,
+      </div>`,
       attachments: [{ filename: "credchain-logo.png", content: logoBase64, encoding: "base64", contentType: "image/png", cid: "credchain-logo" }],
     });
     return reply({ sent: true });
