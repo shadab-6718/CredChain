@@ -192,7 +192,7 @@ export class SupabaseService {
           issued_at: new Date(Date.now() - 1 * 86400000).toISOString(),
           status: "ACTIVE",
           is_encrypted: false,
-          metadata: { note: "SIH 2026 Jury Demo: Document matches on-chain hash stamp but fails verification because milestone trail is missing!" },
+          metadata: { note: "Demo Scenario: Document matches on-chain hash stamp but fails verification because milestone trail is missing!" },
         },
       ],
       // 7. Student Rahul Kumar: Pending Offer for Acceptance Demo

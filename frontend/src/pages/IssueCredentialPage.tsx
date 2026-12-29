@@ -367,12 +367,12 @@ export const IssueCredentialPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Progressive Milestone Architecture (SIH 2026 PRD PS26194) */}
+          {/* Progressive Milestone Architecture */}
           <div className="space-y-3.5 p-4 rounded-xl bg-gray-50 dark:bg-[#0e1a1d] border border-gray-200 dark:border-[#24393f]">
             <div className="flex items-center justify-between">
               <label className="block text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-teal-600 dark:text-teal-400 text-base">account_tree</span>
-                Progressive Milestone Chaining (PRD PS26194)
+                Progressive Milestone Chaining
               </label>
               <span className="text-[10px] uppercase font-mono tracking-wider px-2 py-0.5 rounded bg-teal-500/10 text-teal-700 dark:text-teal-300 font-bold border border-teal-500/30">
                 Anti-Forgery Engine

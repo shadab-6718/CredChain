@@ -525,11 +525,11 @@ export const VerificationResultPage: React.FC = () => {
               </div>
             )}
 
-            {/* Quick Demo Presets (SIH PS26194) */}
+            {/* Quick Demo Presets */}
             <div className="flex flex-wrap items-center gap-2 p-3 bg-surface-container-low dark:bg-[#0e1417] border border-border-subtle dark:border-[#223138] rounded-lg text-xs">
               <span className="font-semibold text-on-surface-variant dark:text-neutral-300 flex items-center gap-1 mr-1">
                 <span className="material-symbols-outlined text-[16px] text-teal-600 dark:text-teal-400">bolt</span>
-                SIH Presets:
+                Demo Presets:
               </span>
               <button
                 type="button"
@@ -734,7 +734,7 @@ export const VerificationResultPage: React.FC = () => {
                 <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
                   <span className="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0">lightbulb</span>
                   <div>
-                    <span className="font-bold">SIH 2026 Competitive Advantage: </span>
+                    <span className="font-bold">CredChain Security Advantage: </span>
                     Conventional platforms only verify that a diploma's static PDF hash matches a database table. A corrupt insider could insert a fake degree record directly into MySQL. CredChain mathematically blocks this because final certificates cannot validate without cryptographic Merkle hash pointers to genuine antecedent milestones issued across prior years.
                   </div>
                 </div>
@@ -1303,6 +1303,42 @@ export const VerificationResultPage: React.FC = () => {
                 </summary>
                 <div className="p-4 text-sm text-on-surface-variant dark:text-neutral-300 leading-relaxed border-t border-border-subtle dark:border-[#223138]">
                   Yes. You can use your browser's Print feature or the print icon at the top of this page to export an official PDF transcript with the cryptographic verification footer intact.
+                </div>
+              </details>
+
+              <details className="group bg-surface dark:bg-[#151d1f] border border-border-subtle dark:border-[#223138] rounded-lg overflow-hidden transition-colors">
+                <summary className="flex justify-between items-center p-4 cursor-pointer font-semibold text-sm md:text-base text-on-surface dark:text-white group-open:bg-surface-container-low dark:group-open:bg-[#1a2529]">
+                  <span>How do I view the original document proof on IPFS?</span>
+                  <span className="material-symbols-outlined transition-transform duration-200 group-open:rotate-180 text-on-surface-variant dark:text-neutral-400">
+                    expand_more
+                  </span>
+                </summary>
+                <div className="p-4 text-sm text-on-surface-variant dark:text-neutral-300 leading-relaxed border-t border-border-subtle dark:border-[#223138]">
+                  Click <strong>View Document Proof</strong> on a verified credential to open the pinned document on the Pinata IPFS gateway (for live uploads) or the cryptographic proof summary for demo records.
+                </div>
+              </details>
+
+              <details className="group bg-surface dark:bg-[#151d1f] border border-border-subtle dark:border-[#223138] rounded-lg overflow-hidden transition-colors">
+                <summary className="flex justify-between items-center p-4 cursor-pointer font-semibold text-sm md:text-base text-on-surface dark:text-white group-open:bg-surface-container-low dark:group-open:bg-[#1a2529]">
+                  <span>How does a verifier request permission from the holder?</span>
+                  <span className="material-symbols-outlined transition-transform duration-200 group-open:rotate-180 text-on-surface-variant dark:text-neutral-400">
+                    expand_more
+                  </span>
+                </summary>
+                <div className="p-4 text-sm text-on-surface-variant dark:text-neutral-300 leading-relaxed border-t border-border-subtle dark:border-[#223138]">
+                  When a verifier requests access, CredChain records the request and emails the holder immediately. The holder can review the verifier's details and grant time-boxed access—or revoke it early—from their wallet or Access Requests page.
+                </div>
+              </details>
+
+              <details className="group bg-surface dark:bg-[#151d1f] border border-border-subtle dark:border-[#223138] rounded-lg overflow-hidden transition-colors">
+                <summary className="flex justify-between items-center p-4 cursor-pointer font-semibold text-sm md:text-base text-on-surface dark:text-white group-open:bg-surface-container-low dark:group-open:bg-[#1a2529]">
+                  <span>What if a credential is revoked or has a broken milestone trail?</span>
+                  <span className="material-symbols-outlined transition-transform duration-200 group-open:rotate-180 text-on-surface-variant dark:text-neutral-400">
+                    expand_more
+                  </span>
+                </summary>
+                <div className="p-4 text-sm text-on-surface-variant dark:text-neutral-300 leading-relaxed border-t border-border-subtle dark:border-[#223138]">
+                  Revoked credentials immediately display a revocation warning with the issuer's reason, and credentials missing valid antecedent milestones are flagged so forged standalone records cannot pass verification.
                 </div>
               </details>
             </div>

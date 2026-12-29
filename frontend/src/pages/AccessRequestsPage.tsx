@@ -303,7 +303,7 @@ export const AccessRequestsPage: React.FC = () => {
           )}
         </section>
 
-        {/* Inbound Verifier Requests Handshake Queue (PRD PS26194) */}
+        {/* Inbound Verifier Requests Handshake Queue */}
         <section className="mb-12">
           <div className="flex items-center justify-between border-b border-border-subtle dark:border-slate-800 pb-3 mb-4">
             <div className="flex items-center gap-2">

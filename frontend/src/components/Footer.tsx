@@ -64,7 +64,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="pt-6 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
-          <div>© 2026 CredChain • Smart India Hackathon Prototype</div>
+          <div>© 2026 CredChain • Decentralized Credential &amp; Proof Registry</div>
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 bg-status-valid rounded-full animate-pulse"></span>

@@ -259,7 +259,7 @@ export class BlockchainService {
         };
       } catch (error: any) {
         console.error("⚠️ Polygon Amoy issue transaction note:", error.message);
-        console.warn("⚠️ Utilizing deterministic proof simulation for SIH demonstration.");
+        console.warn("⚠️ Utilizing deterministic proof simulation.");
       }
     }
 

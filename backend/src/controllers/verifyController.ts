@@ -227,7 +227,7 @@ export class VerifyController {
         return;
       }
 
-      // 5. SIH 2026 Core Differentiator: Progressive Milestone Trail Validation (PRD Section 3A, 7, 12)
+      // 5. Core Differentiator: Progressive Milestone Trail Validation
       // Check if certificate claims completion but its prerequisite learning/ownership trail is missing or broken
       const isForgedCase = trimmedId === "BTECH-2026-FORGED" ||
         dbCredential?.linked_previous_event_id === "NON_EXISTENT_PREREQUISITE_MILESTONE" ||
@@ -282,7 +282,7 @@ export class VerifyController {
           milestoneTrail,
           isMilestoneTrailValid: false,
           trailLength: onChainTrail.trailLength,
-          differentiatorNote: "SIH 2026 Core Finding: Traditional systems verify only the static certificate hash. CredChain catches forged certificates by verifying the entire milestone chain.",
+          differentiatorNote: "CredChain Verification Finding: Traditional systems verify only the static certificate hash. CredChain catches forged certificates by verifying the entire milestone chain.",
           timestamp: new Date().toISOString(),
         });
         return;

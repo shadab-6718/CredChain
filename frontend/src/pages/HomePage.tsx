@@ -436,7 +436,7 @@ export const HomePage: React.FC = () => {
               <input
                 className="w-full px-3.5 py-2.5 rounded-lg border border-border-subtle dark:border-gray-700 bg-surface dark:bg-gray-900 text-on-surface dark:text-white focus:outline-none focus:ring-2 focus:ring-primary text-sm font-mono"
                 id="cred-id"
-                placeholder="e.g. SIH-26196-8834 or 0x9d4a..."
+                placeholder="e.g. CRED-2026-8834 or 0x9d4a..."
                 type="text"
                 value={credId}
                 onChange={(e) => setCredId(e.target.value)}
@@ -525,14 +525,14 @@ export const HomePage: React.FC = () => {
                 className="w-full flex items-center justify-between p-4 text-left font-label-md text-on-surface dark:text-white hover:bg-surface-container-low dark:hover:bg-gray-700/50 cursor-pointer"
                 onClick={() => toggleAccordion("faq-1")}
               >
-                <span>How does CredChain support SIH 26196 credential verification?</span>
+                <span>How does CredChain verify digital credentials?</span>
                 <span className={`material-symbols-outlined text-on-surface-variant dark:text-gray-400 transition-transform duration-200 ${openFaq === "faq-1" ? "rotate-180" : ""}`}>
                   expand_more
                 </span>
               </button>
               {openFaq === "faq-1" && (
                 <div className="px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant dark:text-gray-300 border-t border-border-subtle/50 dark:border-gray-700 pt-3">
-                  CredChain implements the official SIH 26196 decentralized identity specification. Educational and professional institutions anchor cryptographic hashes directly into tamper-proof smart contracts, enabling instantaneous third-party verification without exposing raw student personal records.
+                  Authorized institutions compute a cryptographic SHA-256 hash of each issued document and anchor its proof on Polygon Amoy. Verifiers can validate authenticity, issuer identity, and revocation status in seconds without contacting the issuing institution manually.
                 </div>
               )}
             </div>
@@ -543,14 +543,14 @@ export const HomePage: React.FC = () => {
                 className="w-full flex items-center justify-between p-4 text-left font-label-md text-on-surface dark:text-white hover:bg-surface-container-low dark:hover:bg-gray-700/50 cursor-pointer"
                 onClick={() => toggleAccordion("faq-2")}
               >
-                <span>What are milestone trails and micro-credentials?</span>
+                <span>What are progressive milestone trails and micro-credentials?</span>
                 <span className={`material-symbols-outlined text-on-surface-variant dark:text-gray-400 transition-transform duration-200 ${openFaq === "faq-2" ? "rotate-180" : ""}`}>
                   expand_more
                 </span>
               </button>
               {openFaq === "faq-2" && (
                 <div className="px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant dark:text-gray-300 border-t border-border-subtle/50 dark:border-gray-700 pt-3">
-                  Milestone trails permit learners to record cumulative steps (e.g. course completions, capstone project approvals, and lab competencies) chronologically. Each milestone receives its own verifiable timestamp and cryptographic seal, demonstrating continuous skill acquisition.
+                  Milestone trails link intermediate achievements—such as semester transcripts, capstone defenses, or survey approvals—chronologically to a final certificate. Each milestone carries its own timestamp and hash pointer, making fabricated standalone certificates easy to detect.
                 </div>
               )}
             </div>
@@ -561,14 +561,68 @@ export const HomePage: React.FC = () => {
                 className="w-full flex items-center justify-between p-4 text-left font-label-md text-on-surface dark:text-white hover:bg-surface-container-low dark:hover:bg-gray-700/50 cursor-pointer"
                 onClick={() => toggleAccordion("faq-3")}
               >
-                <span>How is privacy guaranteed under GDPR and Web3 standards?</span>
+                <span>How is privacy protected on a public blockchain?</span>
                 <span className={`material-symbols-outlined text-on-surface-variant dark:text-gray-400 transition-transform duration-200 ${openFaq === "faq-3" ? "rotate-180" : ""}`}>
                   expand_more
                 </span>
               </button>
               {openFaq === "faq-3" && (
                 <div className="px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant dark:text-gray-300 border-t border-border-subtle/50 dark:border-gray-700 pt-3">
-                  Zero personally identifiable information (PII) is committed directly to the public blockchain. We utilize Zero-Knowledge cryptographic proofs and encrypted off-chain decentralized storage (IPFS/Filecoin) where only holders possessing the private access key can disclose credential data.
+                  Zero personally identifiable information (PII) or raw PDFs are written on-chain. Only cryptographic hashes, timestamps, and status flags live on the ledger, while document proofs are stored off-chain on IPFS and gated by holder-controlled permissions.
+                </div>
+              )}
+            </div>
+
+            {/* FAQ 4 */}
+            <div className="border border-border-subtle dark:border-gray-700 rounded-xl bg-surface-container-lowest dark:bg-gray-800/80 overflow-hidden transition-all">
+              <button
+                className="w-full flex items-center justify-between p-4 text-left font-label-md text-on-surface dark:text-white hover:bg-surface-container-low dark:hover:bg-gray-700/50 cursor-pointer"
+                onClick={() => toggleAccordion("faq-4")}
+              >
+                <span>How do holders control who can verify their credentials?</span>
+                <span className={`material-symbols-outlined text-on-surface-variant dark:text-gray-400 transition-transform duration-200 ${openFaq === "faq-4" ? "rotate-180" : ""}`}>
+                  expand_more
+                </span>
+              </button>
+              {openFaq === "faq-4" && (
+                <div className="px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant dark:text-gray-300 border-t border-border-subtle/50 dark:border-gray-700 pt-3">
+                  Holders must first accept newly issued credentials into their wallet. When a verifier requests access, the holder receives an email notification and can approve time-boxed access (for example, 24 or 72 hours) or revoke it early at any time.
+                </div>
+              )}
+            </div>
+
+            {/* FAQ 5 */}
+            <div className="border border-border-subtle dark:border-gray-700 rounded-xl bg-surface-container-lowest dark:bg-gray-800/80 overflow-hidden transition-all">
+              <button
+                className="w-full flex items-center justify-between p-4 text-left font-label-md text-on-surface dark:text-white hover:bg-surface-container-low dark:hover:bg-gray-700/50 cursor-pointer"
+                onClick={() => toggleAccordion("faq-5")}
+              >
+                <span>What happens if a document is altered even by one pixel?</span>
+                <span className={`material-symbols-outlined text-on-surface-variant dark:text-gray-400 transition-transform duration-200 ${openFaq === "faq-5" ? "rotate-180" : ""}`}>
+                  expand_more
+                </span>
+              </button>
+              {openFaq === "faq-5" && (
+                <div className="px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant dark:text-gray-300 border-t border-border-subtle/50 dark:border-gray-700 pt-3">
+                  Any modification to a PDF or image produces a completely different SHA-256 digest. When a verifier uploads the file for verification, CredChain compares its computed hash against the anchored record and immediately flags any mismatch as tampered.
+                </div>
+              )}
+            </div>
+
+            {/* FAQ 6 */}
+            <div className="border border-border-subtle dark:border-gray-700 rounded-xl bg-surface-container-lowest dark:bg-gray-800/80 overflow-hidden transition-all">
+              <button
+                className="w-full flex items-center justify-between p-4 text-left font-label-md text-on-surface dark:text-white hover:bg-surface-container-low dark:hover:bg-gray-700/50 cursor-pointer"
+                onClick={() => toggleAccordion("faq-6")}
+              >
+                <span>Can an issuing authority revoke a credential after issuance?</span>
+                <span className={`material-symbols-outlined text-on-surface-variant dark:text-gray-400 transition-transform duration-200 ${openFaq === "faq-6" ? "rotate-180" : ""}`}>
+                  expand_more
+                </span>
+              </button>
+              {openFaq === "faq-6" && (
+                <div className="px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant dark:text-gray-300 border-t border-border-subtle/50 dark:border-gray-700 pt-3">
+                  Yes. Authorized issuers can permanently revoke a credential with an on-chain reason and timestamp. Future verifications immediately reflect the revoked status in both the Explorer and Verification portal.
                 </div>
               )}
             </div>
