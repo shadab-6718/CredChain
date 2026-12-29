@@ -386,6 +386,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: cleanEmail,
         password,
         options: {
+          emailRedirectTo: `${window.location.origin}/auth/${role}`,
           data: {
             full_name: resolvedName,
             role,
@@ -394,6 +395,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         },
       });
       if (error) throw error;
+
+      // Send branded Account Activation email via CredChain SMTP Edge Function
+      try {
+        await supabase.functions.invoke("notify-account-created", {
+          body: {
+            email: cleanEmail,
+            fullName: resolvedName,
+            role,
+            redirectTo: `${window.location.origin}/auth/${role}`,
+          },
+        });
+      } catch (emailErr) {
+        console.warn("Account activation email notification notice:", emailErr);
+      }
 
       // Register institution as PENDING if signing up as an issuer
       if (data.session && role === "issuer" && (organization || resolvedName)) {

@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.notify-access-event]
 verify_jwt = false
+
+[functions.notify-account-created]
+verify_jwt = false
