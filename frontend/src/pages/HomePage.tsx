@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useWeb3 } from "../context/Web3Context";
 import { apiService } from "../services/api";
+import { supabase } from "../services/supabase";
 import { UserAuthBadge } from "../components/UserAuthBadge";
 
 export const HomePage: React.FC = () => {
@@ -23,6 +24,12 @@ export const HomePage: React.FC = () => {
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showSupportDrawer, setShowSupportDrawer] = useState(false);
+  const [nodeStatus, setNodeStatus] = useState<{
+    checking: boolean;
+    polygon?: string;
+    supabase?: string;
+    pinata?: string;
+  } | null>(null);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem("credchain_cookie_consent") || "pending");
 
@@ -41,6 +48,30 @@ export const HomePage: React.FC = () => {
   const { contractAddress, connectWallet, account } = useWeb3();
   const navigate = useNavigate();
 
+  const checkLiveNodeStatus = async () => {
+    setNodeStatus({ checking: true });
+    const rpcUrl = import.meta.env.VITE_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
+    const [polyRes, supaRes, pinataRes] = await Promise.all([
+      fetch(rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+      })
+        .then((r) => r.json())
+        .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
+        .catch(() => "Offline"),
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .then(({ error }) => (error ? "Degraded" : "Connected"))
+        .catch(() => "Offline"),
+      fetch("https://gateway.pinata.cloud/ipfs/bafkreibzxpn2kdufio26hmyghbuqwcer2zv24wniew6udm7stbd6bgcxme", { method: "HEAD" })
+        .then((r) => (r.ok ? "Reachable" : `HTTP ${r.status}`))
+        .catch(() => "Unreachable"),
+    ]);
+    setNodeStatus({ checking: false, polygon: polyRes, supabase: supaRes, pinata: pinataRes });
+  };
+
   useEffect(() => {
     if (isDark) {
       document.documentElement.classList.add("dark");
@@ -52,6 +83,30 @@ export const HomePage: React.FC = () => {
       localStorage.setItem("theme", "light");
     }
   }, [isDark]);
+
+  const checkLiveNodeStatus = async () => {
+    setNodeStatus({ checking: true });
+    const rpcUrl = import.meta.env.VITE_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
+    const [polyRes, supaRes, pinataRes] = await Promise.all([
+      fetch(rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+      })
+        .then((r) => r.json())
+        .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
+        .catch(() => "Offline"),
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .then(({ error }) => (error ? "Degraded" : "Connected"))
+        .catch(() => "Offline"),
+      fetch("https://gateway.pinata.cloud/ipfs/bafkreibzxpn2kdufio26hmyghbuqwcer2zv24wniew6udm7stbd6bgcxme", { method: "HEAD" })
+        .then((r) => (r.ok ? "Reachable" : `HTTP ${r.status}`))
+        .catch(() => "Unreachable"),
+    ]);
+    setNodeStatus({ checking: false, polygon: polyRes, supabase: supaRes, pinata: pinataRes });
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -67,6 +122,30 @@ export const HomePage: React.FC = () => {
   }, []);
 
   // Close portals dropdown on outside click
+  const checkLiveNodeStatus = async () => {
+    setNodeStatus({ checking: true });
+    const rpcUrl = import.meta.env.VITE_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
+    const [polyRes, supaRes, pinataRes] = await Promise.all([
+      fetch(rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+      })
+        .then((r) => r.json())
+        .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
+        .catch(() => "Offline"),
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .then(({ error }) => (error ? "Degraded" : "Connected"))
+        .catch(() => "Offline"),
+      fetch("https://gateway.pinata.cloud/ipfs/bafkreibzxpn2kdufio26hmyghbuqwcer2zv24wniew6udm7stbd6bgcxme", { method: "HEAD" })
+        .then((r) => (r.ok ? "Reachable" : `HTTP ${r.status}`))
+        .catch(() => "Unreachable"),
+    ]);
+    setNodeStatus({ checking: false, polygon: polyRes, supabase: supaRes, pinata: pinataRes });
+  };
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (portalsRef.current && !portalsRef.current.contains(e.target as Node)) {
@@ -78,6 +157,30 @@ export const HomePage: React.FC = () => {
   }, []);
 
   // Keyboard shortcut Cmd+K
+  const checkLiveNodeStatus = async () => {
+    setNodeStatus({ checking: true });
+    const rpcUrl = import.meta.env.VITE_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
+    const [polyRes, supaRes, pinataRes] = await Promise.all([
+      fetch(rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+      })
+        .then((r) => r.json())
+        .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
+        .catch(() => "Offline"),
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .then(({ error }) => (error ? "Degraded" : "Connected"))
+        .catch(() => "Offline"),
+      fetch("https://gateway.pinata.cloud/ipfs/bafkreibzxpn2kdufio26hmyghbuqwcer2zv24wniew6udm7stbd6bgcxme", { method: "HEAD" })
+        .then((r) => (r.ok ? "Reachable" : `HTTP ${r.status}`))
+        .catch(() => "Unreachable"),
+    ]);
+    setNodeStatus({ checking: false, polygon: polyRes, supabase: supaRes, pinata: pinataRes });
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -712,13 +815,27 @@ export const HomePage: React.FC = () => {
               </a>
               <button
                 className="w-full text-center text-xs font-label-md bg-surface-container dark:bg-gray-800 text-on-surface dark:text-gray-200 py-2 rounded-lg hover:bg-surface-container-high cursor-pointer"
-                onClick={() => {
-                  alert("Connecting to live node dispatcher...");
-                  setShowSupportDrawer(false);
-                }}
+                onClick={checkLiveNodeStatus}
+                type="button"
               >
-                Live Node Status
+                {nodeStatus?.checking ? "Checking Nodes..." : "Live Node Status"}
               </button>
+              {nodeStatus && !nodeStatus.checking && (
+                <div className="mt-2 p-2.5 rounded-lg bg-surface-container-low dark:bg-[#11191b] border border-border-subtle dark:border-gray-700 text-[11px] space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-on-surface-variant dark:text-gray-400">Polygon Amoy:</span>
+                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{nodeStatus.polygon}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-on-surface-variant dark:text-gray-400">Supabase DB:</span>
+                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{nodeStatus.supabase}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-on-surface-variant dark:text-gray-400">Pinata IPFS:</span>
+                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{nodeStatus.pinata}</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
