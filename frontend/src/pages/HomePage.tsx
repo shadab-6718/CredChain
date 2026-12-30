@@ -60,9 +60,7 @@ export const HomePage: React.FC = () => {
         .then((r) => r.json())
         .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
         .catch(() => "Offline"),
-      supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
+      Promise.resolve(supabase.from("profiles").select("id", { count: "exact", head: true }))
         .then(({ error }) => (error ? "Degraded" : "Connected"))
         .catch(() => "Offline"),
       fetch("https://gateway.pinata.cloud/ipfs/bafkreibzxpn2kdufio26hmyghbuqwcer2zv24wniew6udm7stbd6bgcxme", { method: "HEAD" })
@@ -84,30 +82,6 @@ export const HomePage: React.FC = () => {
     }
   }, [isDark]);
 
-  const checkLiveNodeStatus = async () => {
-    setNodeStatus({ checking: true });
-    const rpcUrl = import.meta.env.VITE_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
-    const [polyRes, supaRes, pinataRes] = await Promise.all([
-      fetch(rpcUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
-      })
-        .then((r) => r.json())
-        .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
-        .catch(() => "Offline"),
-      supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .then(({ error }) => (error ? "Degraded" : "Connected"))
-        .catch(() => "Offline"),
-      fetch("https://gateway.pinata.cloud/ipfs/bafkreibzxpn2kdufio26hmyghbuqwcer2zv24wniew6udm7stbd6bgcxme", { method: "HEAD" })
-        .then((r) => (r.ok ? "Reachable" : `HTTP ${r.status}`))
-        .catch(() => "Unreachable"),
-    ]);
-    setNodeStatus({ checking: false, polygon: polyRes, supabase: supaRes, pinata: pinataRes });
-  };
-
   useEffect(() => {
     const handleScroll = () => {
       const winScroll = document.documentElement.scrollTop;
@@ -122,30 +96,6 @@ export const HomePage: React.FC = () => {
   }, []);
 
   // Close portals dropdown on outside click
-  const checkLiveNodeStatus = async () => {
-    setNodeStatus({ checking: true });
-    const rpcUrl = import.meta.env.VITE_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
-    const [polyRes, supaRes, pinataRes] = await Promise.all([
-      fetch(rpcUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
-      })
-        .then((r) => r.json())
-        .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
-        .catch(() => "Offline"),
-      supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .then(({ error }) => (error ? "Degraded" : "Connected"))
-        .catch(() => "Offline"),
-      fetch("https://gateway.pinata.cloud/ipfs/bafkreibzxpn2kdufio26hmyghbuqwcer2zv24wniew6udm7stbd6bgcxme", { method: "HEAD" })
-        .then((r) => (r.ok ? "Reachable" : `HTTP ${r.status}`))
-        .catch(() => "Unreachable"),
-    ]);
-    setNodeStatus({ checking: false, polygon: polyRes, supabase: supaRes, pinata: pinataRes });
-  };
-
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (portalsRef.current && !portalsRef.current.contains(e.target as Node)) {
@@ -157,30 +107,6 @@ export const HomePage: React.FC = () => {
   }, []);
 
   // Keyboard shortcut Cmd+K
-  const checkLiveNodeStatus = async () => {
-    setNodeStatus({ checking: true });
-    const rpcUrl = import.meta.env.VITE_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
-    const [polyRes, supaRes, pinataRes] = await Promise.all([
-      fetch(rpcUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
-      })
-        .then((r) => r.json())
-        .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
-        .catch(() => "Offline"),
-      supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .then(({ error }) => (error ? "Degraded" : "Connected"))
-        .catch(() => "Offline"),
-      fetch("https://gateway.pinata.cloud/ipfs/bafkreibzxpn2kdufio26hmyghbuqwcer2zv24wniew6udm7stbd6bgcxme", { method: "HEAD" })
-        .then((r) => (r.ok ? "Reachable" : `HTTP ${r.status}`))
-        .catch(() => "Unreachable"),
-    ]);
-    setNodeStatus({ checking: false, polygon: polyRes, supabase: supaRes, pinata: pinataRes });
-  };
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
