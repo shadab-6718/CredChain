@@ -1,6 +1,7 @@
 <p align="center"><img src="assets/credchain-banner.svg" alt="CredChain — tamper-evident decentralized credentials" width="100%" /></p>
 
 <p align="center">
+  <a href="https://cred-chain-navy.vercel.app/"><img alt="Live Deployment" src="https://img.shields.io/badge/Live%20App-Vercel-000000?logo=vercel" /></a>
   <img alt="Build status" src="https://img.shields.io/badge/build-passing-brightgreen.svg" />
   <img alt="Tests" src="https://img.shields.io/badge/tests-29%2F29%20passed-success.svg" />
   <img alt="Network" src="https://img.shields.io/badge/Polygon-Amoy%2080002-8A2BE2.svg" />
@@ -8,10 +9,9 @@
   <img alt="Encryption" src="https://img.shields.io/badge/Security-AES--256--GCM-orange.svg" />
 </p>
 
-<p align="center"><a href="#interface-gallery">Interface gallery</a> · <a href="#platform-architecture">Architecture</a> · <a href="#quick-start">Quick start</a> · <a href="#live-demonstration-walkthrough">Walkthrough</a> · <a href="#credential-email-notifications">Email previews</a> · <a href="#security--privacy">Security</a></p>
+<p align="center"><a href="https://cred-chain-navy.vercel.app/">Live App</a> · <a href="#interface-gallery">Interface gallery</a> · <a href="#platform-architecture">Architecture</a> · <a href="#quick-start">Quick start</a> · <a href="#live-demonstration-walkthrough">Walkthrough</a> · <a href="#credential-email-notifications">Email previews</a> · <a href="#security--privacy">Security</a></p>
 
-> **Smart India Hackathon (SIH 2026) — PS 26194**  
-> **Category:** Software | **Theme:** Blockchain & Cybersecurity | **Organization:** AICTE / MIC  
+> **Live Deployment:** [https://cred-chain-navy.vercel.app/](https://cred-chain-navy.vercel.app/)  
 > **Core Architecture:** Polygon Amoy Smart Contracts + IPFS Decentralized Storage + AES-256 Client/Server Encryption + Two-Zone Privacy Architecture.
 
 ---
