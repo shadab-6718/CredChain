@@ -704,7 +704,9 @@ export const HomePage: React.FC = () => {
             <div className="space-y-2 pt-1">
               <a
                 className="block text-center text-xs font-label-md bg-primary text-on-primary py-2 rounded-lg hover:bg-surface-tint"
-                href="mailto:support@credchain.network"
+                href="https://mail.google.com/mail/?view=cm&fs=1&to=shadabhussain@kitss.edu.in&su=CredChain%20Support%20%2F%20Onboarding%20Inquiry"
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 Email Onboarding Desk
               </a>
