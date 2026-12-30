@@ -23,6 +23,7 @@ import { AdminPage } from "./pages/AdminPage";
 import { OfflinePage } from "./pages/OfflinePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { DocumentProofPage } from "./pages/DocumentProofPage";
+import { InfoPage } from "./pages/InfoPage";
 
 export const App: React.FC = () => {
   return (
@@ -56,6 +57,9 @@ export const App: React.FC = () => {
             <Route path="/governance" element={<AdminPage initialTab="incidents" mode="governance" />} />
             <Route path="/audit" element={<ActivityAuditPage />} />
             <Route path="/offline" element={<OfflinePage />} />
+            <Route path="/privacy" element={<InfoPage topic="privacy" />} />
+            <Route path="/terms" element={<InfoPage topic="terms" />} />
+            <Route path="/api-docs" element={<InfoPage topic="api-docs" />} />
             <Route path="/404" element={<NotFoundPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
