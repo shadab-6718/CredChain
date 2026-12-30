@@ -50,16 +50,38 @@ export const HomePage: React.FC = () => {
 
   const checkLiveNodeStatus = async () => {
     setNodeStatus({ checking: true });
-    const rpcUrl = import.meta.env.VITE_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com";
+    const rpcCandidates = Array.from(
+      new Set(
+        [
+          import.meta.env.VITE_POLYGON_AMOY_RPC_URL,
+          "https://polygon-amoy-bor-rpc.publicnode.com",
+          "https://polygon-amoy.drpc.org",
+          "https://polygon-amoy.api.onfinality.io/public",
+        ].filter(Boolean) as string[]
+      )
+    );
+
+    const checkPolygon = async () => {
+      for (const rpcUrl of rpcCandidates) {
+        try {
+          const r = await fetch(rpcUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+          });
+          const d = await r.json();
+          if (d?.result) {
+            return `Online (#${parseInt(d.result, 16).toLocaleString()})`;
+          }
+        } catch {
+          // try next fallback RPC
+        }
+      }
+      return "Offline";
+    };
+
     const [polyRes, supaRes, pinataRes] = await Promise.all([
-      fetch(rpcUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
-      })
-        .then((r) => r.json())
-        .then((d) => (d?.result ? `Online (#${parseInt(d.result, 16).toLocaleString()})` : "Unavailable"))
-        .catch(() => "Offline"),
+      checkPolygon(),
       Promise.resolve(supabase.from("profiles").select("id", { count: "exact", head: true }))
         .then(({ error }) => (error ? "Degraded" : "Connected"))
         .catch(() => "Offline"),
@@ -750,15 +772,15 @@ export const HomePage: React.FC = () => {
                 <div className="mt-2 p-2.5 rounded-lg bg-surface-container-low dark:bg-[#11191b] border border-border-subtle dark:border-gray-700 text-[11px] space-y-1">
                   <div className="flex justify-between">
                     <span className="text-on-surface-variant dark:text-gray-400">Polygon Amoy:</span>
-                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{nodeStatus.polygon}</span>
+                    <span className={`font-mono font-semibold ${nodeStatus.polygon?.startsWith("Online") ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>{nodeStatus.polygon}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-on-surface-variant dark:text-gray-400">Supabase DB:</span>
-                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{nodeStatus.supabase}</span>
+                    <span className={`font-mono font-semibold ${nodeStatus.supabase === "Connected" ? "text-emerald-600 dark:text-emerald-400" : "text-amber-500"}`}>{nodeStatus.supabase}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-on-surface-variant dark:text-gray-400">Pinata IPFS:</span>
-                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{nodeStatus.pinata}</span>
+                    <span className={`font-mono font-semibold ${nodeStatus.pinata === "Reachable" ? "text-emerald-600 dark:text-emerald-400" : "text-amber-500"}`}>{nodeStatus.pinata}</span>
                   </div>
                 </div>
               )}
